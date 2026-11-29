@@ -120,7 +120,7 @@ OPS: Mapping[str, OpDef] = {
             "shadow": Param("bool", True),
             "outline": Param("color"),
             "pattern": Param("choice", choices=ops.PATTERNS),
-            "pattern_color": Param("color", "paper"),
+            "pattern_color": Param("color", PAPER),
             "rim": Param("bool", True),
         },
     ),
@@ -129,7 +129,7 @@ OPS: Mapping[str, OpDef] = {
         ops.sticker_outline,
         {
             "thickness": Param("number", 10.0, low=1, high=24),
-            "color": Param("color", "paper"),
+            "color": Param("color", PAPER),
             "shadow": Param("bool", True),
         },
     ),
@@ -419,9 +419,7 @@ class _Resolver:
         name = str(value)
         if name == AUTO_COLOR:
             if self._auto is None:
-                # "paper" is the theme's white, not one of its shades to match an icon to.
-                shades = {k: v for k, v in self._theme.palette.items() if k != PAPER}
-                self._auto = analyze.nearest_shade(self._icon, shades)
+                self._auto = analyze.nearest_shade(self._icon, self._theme.palette)
             return self._auto
         if name in self._theme.palette:
             return self._theme.palette[name]

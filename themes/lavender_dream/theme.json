@@ -48,7 +48,7 @@
     {"use": "bubble_pink", "label": "Bubble tile, lavender"},
     {"id": "dream_recolor", "label": "Sky recolor", "family": "recolor",
      "ops": [{"op": "recolor", "stops": [["accent2", "main", "light"], ["accent2", "accent", "main"]]},
-             {"op": "sticker_outline", "thickness": 10, "color": "paper"}]},
+             {"op": "sticker_outline"}]},
     {"use": "sticker_face", "label": "Sticker + blush"},
     {"use": "polka_tile", "id": "dot_tile"},
     {"use": "recolor_tile", "label": "Recolor on cream tile"},

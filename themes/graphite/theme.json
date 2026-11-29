@@ -53,7 +53,7 @@
              {"op": "tile", "fill": [["accent2", "light"], ["light", "accent"]]}]},
     {"id": "ink_recolor", "label": "Ink recolor", "family": "recolor",
      "ops": [{"op": "recolor", "stops": [["ink", "deep", "main"], ["deep", "ink", "accent"]]},
-             {"op": "sticker_outline", "thickness": 8, "color": "paper"}]},
+             {"op": "sticker_outline", "thickness": 8}]},
     {"id": "ink_outline", "label": "Ink outline", "family": "sticker",
      "ops": [{"op": "sticker_outline", "thickness": 8, "color": "ink"}]},
     {"id": "dot_grid", "label": "Dot grid", "family": "pattern",

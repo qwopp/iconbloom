@@ -381,8 +381,6 @@ def test_paper_is_white_unless_a_theme_sets_it(kawaii: Theme) -> None:
 
 
 def test_auto_colors_never_pick_paper(tmp_path: Path) -> None:
-    # Paper is the theme's white, not a shade to match an icon to, even when every other
-    # color is a grey.
     theme = _valid()
     theme["palette"] = {"main": "#9C9CA8", "light": "#E9E9EE", "ink": "#1D1D23"}
     theme["recipes"] = [
