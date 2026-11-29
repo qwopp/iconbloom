@@ -151,7 +151,9 @@ from the theme's `decor` colors, so one bow drawing becomes a pink bow or a mint
 
 Set the tokens your decorations use; rendering names any that are missing.
 
-List the decorations a theme uses under `assets`, then render them:
+Every asset is also offered as an accessory, which people can put on any style in place of its
+own decoration, so the bundled themes list all of the library's drawings. List yours under
+`assets` (names in `a-z`, `0-9` and `_`), then render them:
 
 ```bash
 uv run python -m scripts.render_assets my_theme

@@ -302,12 +302,17 @@ class FlowLayout(QLayout):
         super().setGeometry(arg__1)
         self._arrange(arg__1, move=True)
 
+    def _shown(self) -> list[QLayoutItem]:
+        # A hidden widget's item is empty, and takes no room.
+        return [item for item in self._items if not item.isEmpty()]
+
     @override
     def sizeHint(self) -> QSize:
         # Everything on one row, when there's room.
-        width = sum(item.sizeHint().width() for item in self._items)
-        width += self._gap * max(len(self._items) - 1, 0)
-        height = max((item.sizeHint().height() for item in self._items), default=0)
+        shown = self._shown()
+        width = sum(item.sizeHint().width() for item in shown)
+        width += self._gap * max(len(shown) - 1, 0)
+        height = max((item.sizeHint().height() for item in shown), default=0)
         margins = self.contentsMargins()
         return QSize(
             width + margins.left() + margins.right(), height + margins.top() + margins.bottom()
@@ -316,23 +321,33 @@ class FlowLayout(QLayout):
     @override
     def minimumSize(self) -> QSize:
         size = QSize()
-        for item in self._items:
+        for item in self._shown():
             size = size.expandedTo(item.minimumSize())
         margins = self.contentsMargins()
         return size + QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
 
     def _arrange(self, rect: QRect, *, move: bool) -> int:
-        """Place the items in ``rect`` (when ``move``) and return the height they take."""
+        """Place the items in ``rect`` (when ``move``), each centered in its row's height,
+        and return the height they take."""
         margins = self.contentsMargins()
         area = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
-        x, y, row_height = area.x(), area.y(), 0
-        for item in self._items:
-            hint = item.sizeHint()
-            if x > area.x() and x + hint.width() > area.right() + 1:
-                x, y = area.x(), y + row_height + self._gap
-                row_height = 0
-            if move:
-                item.setGeometry(QRect(QPoint(x, y), hint))
-            x += hint.width() + self._gap
-            row_height = max(row_height, hint.height())
-        return y + row_height - rect.y() + margins.bottom()
+        rows: list[list[QLayoutItem]] = [[]]
+        x = area.x()
+        for item in self._shown():
+            width = item.sizeHint().width()
+            if rows[-1] and x + width > area.right() + 1:
+                rows.append([])
+                x = area.x()
+            rows[-1].append(item)
+            x += width + self._gap
+        y = area.y()
+        for row in rows:
+            height = max((item.sizeHint().height() for item in row), default=0)
+            x = area.x()
+            for item in row:
+                hint = item.sizeHint()
+                if move:
+                    item.setGeometry(QRect(QPoint(x, y + (height - hint.height()) // 2), hint))
+                x += hint.width() + self._gap
+            y += height + self._gap
+        return y - self._gap - rect.y() + margins.bottom()

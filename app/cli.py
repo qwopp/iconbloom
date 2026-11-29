@@ -16,14 +16,17 @@ from dataclasses import replace
 from pathlib import Path
 
 from app.changes import SKIPPED_EXIT
-from app.choices import Choice
+from app.choices import DEFAULT_PLACE, NO_ACCESSORY, Choice
 from app.service import ChangeReport, IconService, windows_service
 from app.taskbar import TaskbarChoice, TaskbarService
+from engine.recipes import FACE_PLACE, PLACES
 from engine.taskbar import SearchMode, looks
 from engine.themes import DEFAULT_THEME, ThemeError
 from platform_win.backup import BackupCorruptError
 from platform_win.extract import ExtractionError
 from platform_win.shortcuts import ShortcutGroup
+
+_CORNERS = [place for place in PLACES if place != FACE_PLACE]
 
 type Command = Callable[[argparse.Namespace, IconService], int]
 
@@ -45,8 +48,12 @@ def _cmd_scan(args: argparse.Namespace, service: IconService) -> int:
 
 def _cmd_apply(args: argparse.Namespace, service: IconService) -> int:
     target = _find(service, args.name)
-    service.styles.theme(args.theme).recipe(args.recipe)  # fail early on a typo
-    choice = Choice(args.theme, args.recipe, seed=args.seed)
+    theme = service.styles.theme(args.theme)
+    theme.recipe(args.recipe)  # fail early on a typo
+    place = FACE_PLACE if args.accessory == "face" else args.place
+    choice = Choice(args.theme, args.recipe, args.seed, accessory=args.accessory, place=place)
+    for accessory in choice.decorations or ():
+        accessory.step(theme)  # the same: a drawing this theme doesn't have
     return _report(
         service.apply(target, choice, include_shared=args.include_shared, dry_run=args.dry_run)
     )
@@ -213,6 +220,14 @@ def build_parser() -> argparse.ArgumentParser:
     apply_cmd.add_argument("--theme", default=DEFAULT_THEME)
     apply_cmd.add_argument("--seed", type=int, default=0, help="0 = default look, others shuffle")
     apply_cmd.add_argument("--include-shared", action="store_true", help=SHARED_HELP)
+    apply_cmd.add_argument(
+        "--accessory",
+        help=f"a drawing from the theme (bow, star...) to wear instead of the style's own, "
+        f"or '{NO_ACCESSORY}'",
+    )
+    apply_cmd.add_argument(
+        "--place", choices=_CORNERS, default=DEFAULT_PLACE, help="the accessory's corner"
+    )
 
     revert_cmd = add("revert", _cmd_revert, "restore one shortcut's original icon", changes=True)
     revert_cmd.add_argument("name")

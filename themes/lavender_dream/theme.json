@@ -27,7 +27,10 @@
     "sparkle": "sparkle.png",
     "moon": "moon.png",
     "star": "star.png",
-    "cloud": "cloud.png"
+    "cloud": "cloud.png",
+    "flower": "flower.png",
+    "leaf": "leaf.png",
+    "sun": "sun.png"
   },
   "recipes": [
     {"use": "pastel_recolor", "label": "Dreamy recolor"},

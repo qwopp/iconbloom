@@ -27,7 +27,10 @@
     "sparkle": "sparkle.png",
     "sun": "sun.png",
     "flower": "flower.png",
-    "star": "star.png"
+    "star": "star.png",
+    "leaf": "leaf.png",
+    "cloud": "cloud.png",
+    "moon": "moon.png"
   },
   "recipes": [
     {"use": "pastel_recolor", "label": "Sunset recolor"},

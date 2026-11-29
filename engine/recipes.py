@@ -167,6 +167,32 @@ class Step:
     params: Mapping[str, Json] = field(default_factory=dict[str, Json])
 
 
+# Where an accessory sits: a corner, or over the icon like the blush face.
+FACE_PLACE = "face"
+PLACES = (*_CORNERS, FACE_PLACE)
+# Between the library's badges (0.35 to 0.4): visible at desktop size, not crowding.
+ACCESSORY_SCALE = 0.38
+
+
+@dataclass(frozen=True)
+class Accessory:
+    """A decoration worn on top of any style, in place of the style's own: one of the
+    theme's drawings, by asset name."""
+
+    asset: str
+    place: str = "top-right"
+
+    def step(self, theme: "Theme") -> Step:
+        """The op that draws it. Raises RecipeError if the theme can't."""
+        if self.asset not in theme.assets or not ID_PATTERN.fullmatch(self.asset):
+            raise RecipeError(f"theme '{theme.id}' has no drawing '{self.asset}'")
+        if self.place == FACE_PLACE:
+            return Step("overlay_face", {"face": self.asset})
+        if self.place not in _CORNERS:
+            raise RecipeError(f"an accessory can't go at '{self.place}'")
+        return Step("badge", {"asset": self.asset, "corner": self.place, "scale": ACCESSORY_SCALE})
+
+
 _RECIPE_FIELDS = frozenset({"id", "label", "family", "ops"})
 
 
@@ -216,12 +242,21 @@ def render(
     *,
     seed: int = 0,
     simplified: bool = False,
+    decorations: Sequence[Accessory] | None = None,
 ) -> Image.Image:
-    """Run a recipe on a prepared icon (see ``ops.prepare``)."""
+    """Run a recipe on a prepared icon (see ``ops.prepare``).
+
+    ``decorations`` replaces the recipe's own (its decorative steps): None keeps them,
+    an empty list draws none.
+    """
     rng = random.Random(f"{seed}:{recipe.id}")
     resolver = _Resolver(icon, theme, rng, shuffle=seed != 0)
+    steps = recipe.steps
+    if decorations is not None:
+        plain = tuple(step for step in steps if not OPS[step.op].decorative)
+        steps = plain + tuple(accessory.step(theme) for accessory in decorations)
     out = icon
-    for step in recipe.steps:
+    for step in steps:
         op_def = OPS[step.op]
         if simplified and op_def.decorative:
             continue

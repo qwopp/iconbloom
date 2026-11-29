@@ -1,10 +1,22 @@
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from PIL import Image
 
 from engine import ops
 from engine.families import Family
-from engine.recipes import Json, RecipeError, Step, parse_hex, parse_recipe, render
+from engine.recipes import (
+    FACE_PLACE,
+    PLACES,
+    Accessory,
+    Json,
+    RecipeError,
+    Step,
+    parse_hex,
+    parse_recipe,
+    render,
+)
 from engine.themes import Theme
 from tests.conftest import load_sample
 
@@ -131,3 +143,72 @@ def test_random_corner_and_choice_lists_resolve(kawaii: Theme) -> None:
     recipe = parse_recipe(raw, PALETTE | dict(kawaii.palette), list(kawaii.assets))
     for seed in range(4):
         assert render(recipe, _icon(), kawaii, seed=seed).size == (256, 256)
+
+
+def test_no_decorations_drops_a_styles_own(kawaii: Theme) -> None:
+    recipe = kawaii.recipe("tile_bow")
+    bare = render(recipe, _icon(), kawaii, decorations=[])
+    assert bare.tobytes() == render(recipe, _icon(), kawaii, simplified=True).tobytes()
+    assert render(recipe, _icon(), kawaii, decorations=None).tobytes() == (
+        render(recipe, _icon(), kawaii).tobytes()
+    )
+
+
+def test_an_accessory_replaces_a_styles_own(kawaii: Theme) -> None:
+    recipe = kawaii.recipe("tile_bow")  # its bow sits top-right
+    bare = render(recipe, _icon(), kawaii, decorations=[])
+    heart = render(recipe, _icon(), kawaii, decorations=[Accessory("heart", "bottom-left")])
+    assert heart.getpixel((236, 30)) == bare.getpixel((236, 30))  # the bow is gone
+    assert heart.getpixel((30, 226)) != bare.getpixel((30, 226))  # and a heart is there
+
+
+def test_an_accessory_is_left_out_at_small_sizes(kawaii: Theme) -> None:
+    recipe = kawaii.recipe("bubble_cream")
+    star = [Accessory("star", "top-left")]
+    assert render(recipe, _icon(), kawaii, decorations=star).tobytes() != (
+        render(recipe, _icon(), kawaii).tobytes()
+    )
+    assert render(recipe, _icon(), kawaii, decorations=star, simplified=True).tobytes() == (
+        render(recipe, _icon(), kawaii, simplified=True).tobytes()
+    )
+
+
+def test_the_face_goes_over_the_icon(kawaii: Theme) -> None:
+    recipe = kawaii.recipe("bubble_cream")
+    face = render(recipe, _icon(), kawaii, decorations=[Accessory("face", FACE_PLACE)])
+    assert face.tobytes() != render(recipe, _icon(), kawaii).tobytes()
+
+
+@pytest.mark.parametrize(
+    ("accessory", "message"),
+    [
+        (Accessory("crown"), "no drawing 'crown'"),
+        (Accessory("bow", "middle"), "can't go at 'middle'"),
+    ],
+)
+def test_an_accessory_the_theme_cant_draw_is_refused(
+    kawaii: Theme, accessory: Accessory, message: str
+) -> None:
+    with pytest.raises(RecipeError, match=message):
+        render(kawaii.recipe("bubble_cream"), _icon(), kawaii, decorations=[accessory])
+
+
+@settings(max_examples=20, deadline=None)
+@given(data=st.data())
+def test_accessories_keep_the_render_inside_its_border(kawaii: Theme, data: st.DataObject) -> None:
+    asset = data.draw(st.sampled_from(sorted(kawaii.assets)))
+    place = FACE_PLACE if asset == "face" else data.draw(st.sampled_from(PLACES[:-1]))
+    recipe = data.draw(st.sampled_from(kawaii.recipes))
+    out = render(
+        recipe,
+        _icon(),
+        kawaii,
+        seed=data.draw(st.integers(0, 50)),
+        decorations=[Accessory(asset, place)],
+    )
+    alpha = np.asarray(out.getchannel("A"))
+    pad = ops.PAD
+    border = np.concatenate(
+        [alpha[:pad].ravel(), alpha[-pad:].ravel(), alpha[:, :pad].ravel(), alpha[:, -pad:].ravel()]
+    )
+    assert not border.any()
