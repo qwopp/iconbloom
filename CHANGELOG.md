@@ -6,6 +6,8 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-28
+
 ### Added
 
 - Accessories: put a bow, heart, star, face or any of the theme's other drawings on every
@@ -345,7 +347,8 @@ First release.
 - Opt-in update check, off by default.
 - Per-user installer and portable zip, with SHA-256 checksums.
 
-[Unreleased]: https://github.com/qwopp/iconbloom/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/qwopp/iconbloom/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/qwopp/iconbloom/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/qwopp/iconbloom/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/qwopp/iconbloom/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/qwopp/iconbloom/compare/v0.9.0...v0.10.0
