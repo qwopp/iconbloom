@@ -21,6 +21,8 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ### Fixed
 
+- An icon that would blend into its tile, such as a black app icon on Midnight Neon's dark
+  tiles, gets a thin rim so it stays visible. Icons that already stand out are unchanged.
 - File Explorer is listed once instead of once each for its taskbar pin and its Start menu
   shortcut. Links to the same shell item, rather than to a file, are now one app, and a style
   given to either copy before keeps applying to both.

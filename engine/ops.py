@@ -254,11 +254,13 @@ def tile(
     outline: RGB | None = None,
     pattern: Pattern | None = None,
     pattern_color: RGB = (255, 255, 255),
+    rim: bool = True,
 ) -> Image.Image:
     """Shrink the icon and center it on a filled shape.
 
     ``fill`` is one color for a solid tile or two for a linear gradient.
     ``pattern`` adds polka dots, stripes, gingham or little hearts over the fill.
+    With ``rim``, an icon that would blend into the fill gets a thin border.
     """
     if not 1 <= len(fill) <= 2:
         raise ValueError("tile fill needs one or two colors")
@@ -285,12 +287,55 @@ def tile(
         out.alpha_composite(_solid(img.size, outline, ring))
 
     inner = (box[2] - box[0], box[3] - box[1])
-    icon = _fit_content(img, (round(inner[0] * scale), round(inner[1] * scale)))
-    out.alpha_composite(
-        icon,
-        (box[0] + (inner[0] - icon.width) // 2, box[1] + (inner[1] - icon.height) // 2),
+    fitted = _fit_content(img, (round(inner[0] * scale), round(inner[1] * scale)))
+    icon = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    icon.alpha_composite(
+        fitted,
+        (box[0] + (inner[0] - fitted.width) // 2, box[1] + (inner[1] - fitted.height) // 2),
     )
+    if rim:
+        _rim_if_blending(out, icon, surface)
+    out.alpha_composite(icon)
     return _finish(out)
+
+
+# An icon blends into its tile when most of it is this close in color to the fill
+# beneath it (RGB distance, 0 to 441). Lightness alone isn't enough: white on a
+# pastel pink is close in lightness but plainly visible.
+_BLEND_DISTANCE = 40
+_BLEND_SHARE = 0.6
+# Every 4th pixel each way is plenty to judge a share, and 16 times cheaper.
+_BLEND_STEP = 4
+_ALPHA_OPAQUE = 128
+_DARK_TILE = 110  # luminance (0-255) below which the rim is white rather than darker
+_RIM_WIDTH = 0.018  # of the canvas width: about 5 px at 256
+
+
+def _rim_if_blending(out: Image.Image, icon: Image.Image, surface: Image.Image) -> None:
+    """Draw a thin border around ``icon`` on ``out`` when most of the icon is too close
+    in color to the ``surface`` under it to stand out: white on a dark tile, darker on
+    a light one."""
+    box = icon.getbbox()
+    if box is None:
+        return
+    step = _BLEND_STEP
+    pixels = np.asarray(icon.crop(box))[::step, ::step].astype(np.int32)
+    under = np.asarray(surface.crop(box))[::step, ::step, :3].astype(np.int32)
+    seen = pixels[..., 3] >= _ALPHA_OPAQUE
+    if not seen.any():
+        return
+    under = under[seen]
+    distance = ((pixels[..., :3][seen] - under) ** 2).sum(axis=-1)
+    if (distance < _BLEND_DISTANCE**2).mean() <= _BLEND_SHARE:
+        return
+    fill = under.mean(axis=0)
+    if float(_luminance(fill)) < _DARK_TILE:
+        color: RGB = (255, 255, 255)
+    else:
+        r, g, b = (round(float(c) * 0.45) for c in fill)
+        color = (r, g, b)
+    border = dilate(icon.getchannel("A"), icon.width * _RIM_WIDTH)
+    out.alpha_composite(_solid(icon.size, color, border))
 
 
 def sticker_outline(
