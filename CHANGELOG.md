@@ -10,53 +10,55 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ### Added
 
-- Accessories: put a bow, heart, star, face or any of the theme's other drawings on every
-  style, in the corner you pick, or take a style's own decoration off. Every theme now has
-  all seventeen drawings, seven of them new: a crown, wave, shell, maple leaf, acorn,
-  lightning bolt and ring. The command line takes `--accessory` and `--corner`.
-- Color: draw every style in shades of one color, from a few presets or any color you pick.
-  Each shade keeps how light it was, so a dark theme stays dark. The command line takes
-  `--color`.
-- Ocean Breeze theme: sea blues, teal and sand, with waves, shells and suns.
-- Graphite theme: quiet greys, ink outlines and slate tiles, for anyone who'd rather not
-  have pastel, with only a few decorations (a ring, a bolt, a moon).
-- Bold Pop theme: saturated red, yellow and blue with thick black outlines, plus bolts,
-  crowns, stars and hearts.
-- Autumn Harvest theme: rust, mustard, olive and bark brown, with maple leaves, acorns,
-  leaves and suns.
-
-### Fixed
-
-- An icon that would blend into its tile, such as a black app icon on Midnight Neon's dark
-  tiles, gets a thin rim so it stays visible. Icons that already stand out are unchanged.
-- File Explorer is listed once instead of once each for its taskbar pin and its Start menu
-  shortcut. Links to the same shell item, rather than to a file, are now one app, and a style
-  given to either copy before keeps applying to both.
-- A setting of the wrong type in `settings.json` (after a hand edit, say) now falls back to
-  its default instead of reaching code that expects something else.
-- UI tests that sometimes failed on timing alone now wait for the change they check, so a
-  red build means a real problem. Closing the window also stops any work it had queued.
+- **Accessories.** A new row above the styles puts a bow, heart, star, crown or any of the
+  theme's other drawings on every style, in the corner you pick, or takes a style's own
+  decoration off. Every theme now has all seventeen drawings, seven of them new: a crown,
+  wave, shell, maple leaf, acorn, lightning bolt and ring.
+- **Color.** The **Color** button draws every style in shades of one color, from a few
+  presets or any color you pick. Each shade keeps how light it was, so a dark theme stays
+  dark.
+- **Four new themes**, nine in all:
+  - **Ocean Breeze:** sea blues, teal and sand, with waves, shells and suns.
+  - **Graphite:** quiet greys, ink outlines and slate tiles, for anyone who'd rather not
+    have pastel, with only a few decorations.
+  - **Bold Pop:** saturated red, yellow and blue with thick black outlines, plus bolts,
+    crowns, stars and hearts.
+  - **Autumn Harvest:** rust, mustard, olive and bark brown, with maple leaves, acorns and
+    a warm white.
+- The command line takes `--accessory`, `--corner` and `--color` on `apply`.
 
 ### Changed
 
-- Changing the accessory, the color or shuffling keeps your highlighted style and the
-  current previews on screen until the new ones are drawn, and picking what's already
-  picked redraws nothing.
 - The icon list and the styles share the window without a divider to drag. The list is
-  always a whole number of icons wide (two to four as the window grows) and can't be
-  closed off; the styles fill the rest with as many previews per row as fit. The window
-  now fits a small laptop screen, with the place tabs wrapping when there's no room.
+  always a whole number of icons wide (two to four as the window grows) and can't be closed
+  off; the styles fill the rest with as many previews per row as fit. The window now fits a
+  small laptop screen, with the place tabs wrapping when there's no room.
+- Changing the accessory or the color, or shuffling, keeps your highlighted style and the
+  current previews on screen until the new ones are drawn.
+
+### Fixed
+
+- File Explorer is listed once instead of once each for its taskbar pin and its Start menu
+  shortcut, and a style given to either copy before keeps applying to both.
+- An icon that would blend into its tile, such as a black app icon on Midnight Neon's dark
+  tiles, gets a thin rim so it stays visible. Icons that already stand out are unchanged.
+- A setting of the wrong type in `settings.json` (after a hand edit, say) now falls back to
+  its default, and saved choices are read the same careful way.
+- Closing the window stops any work it had queued.
+
+### For theme authors and contributors
+
 - A theme's white has a palette name, `paper`, used by sticker outlines, highlights and
-  white-on-a-tile icons, so a theme can make it an off-white (which follows the Color
-  button like its other colors). Autumn Harvest's is warm.
-- The third palette color in a theme is called `accent2` (it was `peach`, though few themes
-  made it peach). Themes that say `peach` still work.
-- The README's pictures show every theme, an accessory and a color.
-- The test suite runs in parallel (about three times faster), drops tests that repeated
-  others, and CI keeps overall coverage at 90% or more.
-- Golden images pin themes other than the default on three sample icons instead of five,
-  which keeps the repository about a third smaller as themes are added. Every theme is
-  still rendered on every sample.
+  white-on-a-tile icons, so a theme can make it an off-white. Automatic (`auto`) colors
+  now only match an icon to a saturated shade.
+- The third palette color is called `accent2` (it was `peach`, though few themes made it
+  peach). Themes that say `peach` still work.
+- `tile` takes `rim` to turn the contrast rim off, and every asset name must be an id
+  (`a-z`, `0-9`, `_`) other than `none`.
+- The test suite runs in parallel (about three times faster), UI tests wait for the change
+  they check instead of timing, and CI keeps coverage at 90% or more. Golden images pin
+  themes other than the default on three sample icons instead of five, keeping the
+  repository about a third smaller as themes are added.
 
 ## [0.11.1] - 2026-11-22
 
