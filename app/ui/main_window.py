@@ -36,7 +36,7 @@ from app.ui.controls import count, guarded, make_button, without_arguments
 from app.ui.jobs import JobRunner
 from app.ui.notice import NoticeBar
 from app.ui.shortcut_list import ShortcutList
-from app.ui.style_picker import StylePicker
+from app.ui.style_picker import PREVIEW_COLUMNS, StylePicker
 from app.ui.taskbar_page import TaskbarPage
 from app.ui.update_flow import UpdateFlow
 from app.updates import Updater
@@ -796,10 +796,9 @@ def _merged(reports: Iterable[ChangeReport]) -> ChangeReport:
 class Panels(QWidget):
     """The icon list beside the style picker.
 
-    The list is always a whole number of tile columns wide: as many as fit (up to
-    four) while the picker keeps room for its narrowest row of previews, and never
-    fewer than its tabs need. The picker gets the rest. There's no divider to drag, so neither side
-    can be squeezed shut.
+    The list is always a whole number of tile columns wide, from two to four as the
+    window grows, and the picker gets the rest. There's no divider to drag, so neither
+    side can be squeezed shut.
     """
 
     GAP = 12
@@ -835,8 +834,8 @@ class Panels(QWidget):
 
     @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        # The tabs' counts change after a scan, and with them the fewest columns; the
-        # list hears about it, not this widget.
+        # The tabs' counts change after a scan, which can change the fewest columns the
+        # list needs; the list hears about it, not this widget.
         if watched is self._shortcuts and event.type() == QEvent.Type.LayoutRequest:
             self._fit(self.width())
         return False
@@ -844,11 +843,16 @@ class Panels(QWidget):
     def _fit(self, width: int) -> None:
         # Measured each time rather than once: the stylesheet changes scrollbar sizes.
         self._picker.setMinimumWidth(self._picker.cards_width())
-        room = width - self.GAP - self._picker.minimumWidth()
-        least = self._shortcuts.least_columns()
-        columns = least
-        while columns < self.MAX_COLUMNS and self._shortcuts.width_for(columns + 1) <= room:
-            columns += 1
+        columns = self._shortcuts.least_columns()
+        # As the window grows, each side takes a turn, so neither leaves the other cramped:
+        # the list to three columns, the styles to four per row, the list to four.
+        # Anything wider goes to the styles.
+        for tiles, previews in ((3, PREVIEW_COLUMNS), (3, 4), (self.MAX_COLUMNS, 4)):
+            needed = (
+                self._shortcuts.width_for(tiles) + self.GAP + self._picker.cards_width(previews)
+            )
+            if needed <= width:
+                columns = max(columns, tiles)
         if columns != self.columns:
             self.columns = columns
             self._shortcuts.setFixedWidth(self._shortcuts.width_for(columns))

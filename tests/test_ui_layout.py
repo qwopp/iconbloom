@@ -4,6 +4,7 @@ import pytest
 from PySide6.QtWidgets import QApplication, QScrollArea, QSplitter
 
 from app.ui.main_window import Panels
+from app.ui.shortcut_list import ShortcutList
 from app.ui.style_picker import PREVIEW_COLUMNS
 from app.ui.widgets import PreviewCard
 from platform_win.shortcuts import Place
@@ -49,7 +50,7 @@ def test_a_wider_window_shows_more_columns_up_to_four(harness: Harness) -> None:
         _resize(harness, width)
         seen.append(harness.window.panels.columns)
     assert seen == sorted(seen)
-    assert seen[0] == harness.window.shortcuts.least_columns()
+    assert seen[0] == harness.window.shortcuts.least_columns() == ShortcutList.MIN_COLUMNS
     assert seen[-1] == Panels.MAX_COLUMNS
 
 
@@ -68,7 +69,7 @@ def test_neither_side_can_be_shut(harness: Harness) -> None:
     assert window.picker.width() >= window.picker.cards_width()
 
 
-def test_the_list_widens_when_its_tabs_need_more_room(harness: Harness) -> None:
+def test_long_tabs_wrap_instead_of_widening_the_list(harness: Harness) -> None:
     window = harness.window
     _resize(harness, 1000)
     before = window.shortcuts.width()
@@ -76,5 +77,8 @@ def test_the_list_widens_when_its_tabs_need_more_room(harness: Harness) -> None:
     window.shortcuts.place_buttons[None].setText("All (12345)")
     window.shortcuts.place_buttons[Place.START_MENU].setText("Start menu (12345)")
     QApplication.processEvents()
-    assert window.shortcuts.width() > before
-    assert window.shortcuts.width() >= window.shortcuts.minimumSizeHint().width()
+    assert window.shortcuts.width() == before
+    tabs = list(window.shortcuts.place_buttons.values())
+    assert len({tab.y() for tab in tabs}) > 1  # wrapped onto another row
+    inside = window.shortcuts.contentsRect()
+    assert all(inside.contains(tab.geometry()) for tab in tabs)

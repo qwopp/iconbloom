@@ -19,8 +19,9 @@ All notable changes to Iconbloom are documented here. The format follows
 ### Changed
 
 - The icon list and the styles share the window without a divider to drag. The list is
-  always a whole number of icons wide, more of them as the window grows, and can't be
-  closed off; the styles fill the rest with as many previews per row as fit.
+  always a whole number of icons wide (two to four as the window grows) and can't be
+  closed off; the styles fill the rest with as many previews per row as fit. The window
+  now fits a small laptop screen, with the place tabs wrapping when there's no room.
 - The test suite runs in parallel (about three times faster), drops tests that repeated
   others, and CI keeps overall coverage at 90% or more.
 

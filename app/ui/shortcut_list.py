@@ -9,7 +9,6 @@ from PySide6.QtCore import QItemSelection, QModelIndex, Qt, Signal
 from PySide6.QtGui import QImage, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QButtonGroup,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
     QListView,
@@ -26,6 +25,7 @@ from app.ui.widgets import (
     SHARED_ROLE,
     STATUS_COLORS,
     STATUS_ROLE,
+    FlowLayout,
     TileDelegate,
     pixmap_at,
     to_qimage,
@@ -48,6 +48,9 @@ class Thumbnail:
 
 class ShortcutList(QWidget):
     """Shows the scanned groups; the window reacts to its signals."""
+
+    # Never narrower than this many tiles, however little the tabs need.
+    MIN_COLUMNS = 2
 
     # The highlighted tile changed (it drives the style picker).
     current_changed = Signal()
@@ -132,16 +135,17 @@ class ShortcutList(QWidget):
 
     def least_columns(self) -> int:
         """The fewest tile columns whose width still fits everything above and below the
-        tiles (the place tabs grow with their counts)."""
+        tiles. The tabs and the legend wrap, so this is two unless a single tab is wider."""
         needed = self.minimumSizeHint().width()
-        columns = 1
+        columns = self.MIN_COLUMNS
         while self.width_for(columns) < needed:
             columns += 1
         return columns
 
-    def _build_place_tabs(self) -> QHBoxLayout:
-        row = QHBoxLayout()
-        row.setSpacing(4)
+    def _build_place_tabs(self) -> FlowLayout:
+        # The tabs wrap onto a second row in a narrow list rather than widening it: their
+        # counts, and Windows' wider font, would otherwise decide the list's width.
+        row = FlowLayout(spacing=4)
         tabs = QButtonGroup(self)
         tabs.setExclusive(True)
         self.place_buttons: dict[Place | None, QPushButton] = {}
@@ -155,7 +159,6 @@ class ShortcutList(QWidget):
             self.place_buttons[place] = button
             button.clicked.connect(self.apply_filter)
             row.addWidget(button)
-        row.addStretch(1)
         return row
 
     # ---- contents -----------------------------------------------------------
