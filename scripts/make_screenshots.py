@@ -59,8 +59,10 @@ PICKS: list[tuple[Family, int]] = [
 ]
 # How long the event loop runs after the previews land, so they are shown and laid out.
 LAYOUT_SETTLE_S = 0.2
-# The picker GIF switches to this theme halfway through.
-SECOND_THEME = "lavender_dream"
+# The picker GIF switches to this theme halfway through, then adds an accessory and a color.
+SECOND_THEME = "ocean_breeze"
+ACCESSORY = ("star", "top-left")
+COLOR = "#8E6BD8"
 
 
 def pick(theme: Theme, apps: dict[str, str], app: str) -> str:
@@ -110,7 +112,8 @@ def _previews_ready(window: MainWindow) -> bool:
 
 
 def picker_media(app: QApplication, apps: dict[str, str]) -> None:
-    """picker.gif: pick, apply, switch theme, pick again, go dark."""
+    """picker.gif: pick, apply, switch theme, pick again, add an accessory and a color,
+    apply, go dark."""
     kawaii = load_theme(DEFAULT_THEME)
     names = list(apps)
     with tempfile.TemporaryDirectory() as tmp:
@@ -142,6 +145,10 @@ def picker_media(app: QApplication, apps: dict[str, str]) -> None:
         window.theme_box.setCurrentIndex(window.theme_box.findData(SECOND_THEME))
         frames.append(_grab(app, window))
         click(1)
+        window.picker.accessories.pick(*ACCESSORY)
+        frames.append(_grab(app, window))
+        window.picker.color_button.pick(COLOR)
+        frames.append(_grab(app, window))
         window.apply_chosen()
         frames.append(_grab(app, window))
         window.set_dark_mode(True, save=False)
@@ -155,7 +162,7 @@ def picker_media(app: QApplication, apps: dict[str, str]) -> None:
             OUT / "picker.gif",
             save_all=True,
             append_images=palette[1:],
-            duration=[1400, 1000, 1000, 1400, 1000, 1400, 1000, 1400, 2200],
+            duration=[1400, 1000, 1000, 1400, 1000, 1400, 1000, 1400, 1400, 1400, 2200],
             loop=0,
             optimize=True,
         )

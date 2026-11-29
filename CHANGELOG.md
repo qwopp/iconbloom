@@ -51,6 +51,7 @@ All notable changes to Iconbloom are documented here. The format follows
   button like its other colors). Autumn Harvest's is warm.
 - The third palette color in a theme is called `accent2` (it was `peach`, though few themes
   made it peach). Themes that say `peach` still work.
+- The README's pictures show every theme, an accessory and a color.
 - The test suite runs in parallel (about three times faster), drops tests that repeated
   others, and CI keeps overall coverage at 90% or more.
 - Golden images pin themes other than the default on three sample icons instead of five,
