@@ -14,7 +14,15 @@ from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
 from engine import ops
-from engine.recipes import ID_PATTERN, Json, Recipe, RecipeError, parse_hex, parse_recipe
+from engine.recipes import (
+    ID_PATTERN,
+    NO_ACCESSORY,
+    Json,
+    Recipe,
+    RecipeError,
+    parse_hex,
+    parse_recipe,
+)
 
 THEMES_DIR = Path(__file__).resolve().parent.parent / "themes"
 THEME_FILE = "theme.json"
@@ -48,8 +56,8 @@ class Theme:
         every other palette color takes its hue while keeping how light it was, so a
         dark theme stays dark. Colors a recipe writes as #RRGGBB, and the drawings, keep
         the theme's own colors."""
-        old = self.palette["main"]
-        palette = {name: _toward(color, old, main) for name, color in self.palette.items()}
+        old, new = _hls(self.palette["main"]), _hls(main)
+        palette = {name: _toward(color, old, new) for name, color in self.palette.items()}
         return replace(self, palette=palette)
 
 
@@ -200,6 +208,11 @@ def _assets(folder: Path, raw: Json) -> dict[str, Image.Image]:
         raise ThemeError("'assets' must be an object of name: \"file.png\" pairs")
     assets: dict[str, Image.Image] = {}
     for key, filename in raw.items():
+        # The name is offered as an accessory and goes into icon file names.
+        if not ID_PATTERN.fullmatch(key) or key == NO_ACCESSORY:
+            raise ThemeError(
+                f"asset name '{key}' must be a-z, 0-9 and _ (and not '{NO_ACCESSORY}')"
+            )
         if not isinstance(filename, str):
             raise ThemeError(f"asset '{key}' must be a file name")
         path = folder / filename
@@ -217,12 +230,19 @@ def _assets(folder: Path, raw: Json) -> dict[str, Image.Image]:
     return assets
 
 
-def _toward(color: ops.RGB, old_main: ops.RGB, new_main: ops.RGB) -> ops.RGB:
+type _HLS = tuple[float, float, float]
+
+
+def _hls(color: ops.RGB) -> _HLS:
+    r, g, b = (c / 255 for c in color)
+    return colorsys.rgb_to_hls(r, g, b)
+
+
+def _toward(color: ops.RGB, old_main: _HLS, new_main: _HLS) -> ops.RGB:
     """``color`` as the shade of ``new_main`` it was of ``old_main``."""
-    h, light, sat = colorsys.rgb_to_hls(*(c / 255 for c in color))
-    _, old_light, old_sat = colorsys.rgb_to_hls(*(c / 255 for c in old_main))
-    new_hue, new_light, new_sat = colorsys.rgb_to_hls(*(c / 255 for c in new_main))
-    del h  # every color takes the new hue
+    _, light, sat = _hls(color)  # every color takes the new hue
+    _, old_light, old_sat = old_main
+    new_hue, new_light, new_sat = new_main
     # Lightness maps old main to new main and keeps black and white where they were.
     if light <= old_light:
         light = light * new_light / old_light if old_light else new_light

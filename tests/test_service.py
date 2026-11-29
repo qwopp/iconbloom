@@ -13,7 +13,7 @@ from app.service import DECLINED_REASON, SHARED_REASON, IconService, Status
 from engine.recipes import RENDER_VERSION
 from engine.themes import DEFAULT_THEME
 from platform_win.backup import BackupCorruptError
-from platform_win.shortcuts import IconLocation, ShortcutGroup
+from platform_win.shortcuts import IconLocation, ShortcutGroup, normalize_path
 from tests.conftest import load_sample
 from tests.fakes import FakeDesktop, group
 
@@ -330,27 +330,24 @@ def test_style_follows_an_app_whose_update_moved_its_program(
     assert restarted.own_image(styled) == choice.custom_image
 
 
-def test_style_carries_over_when_shortcuts_are_joined_into_one_app(env: FakeDesktop) -> None:
-    # Older versions listed each link to a shell item (File Explorer) as an app of its
-    # own, so its style is saved under the one shortcut it was applied to.
+def test_a_style_saved_under_a_links_own_file_carries_over(env: FakeDesktop) -> None:
+    # Older versions keyed each link to a shell item (File Explorer) by its own file, so
+    # the taskbar's and the Start menu's were two apps; the style moves to the shared key.
     explorer = "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}"
     pinned = env.pinned / "File Explorer.lnk"
-    env.link_io.create(pinned, "", shell_target=explorer)
-    service = env.service()
-    service.apply(group(service, "File Explorer"), CHOICE)
-    old_key = group(service, "File Explorer").key
-
     desktop = env.desktop / "File Explorer.lnk"
-    env.link_io.create(desktop, "", shell_target=explorer)
+    for lnk in (pinned, desktop):
+        env.link_io.create(lnk, "", shell_target=explorer)
+    service = env.service()
+    service.choices.set("lnk:" + normalize_path(str(pinned)), CHOICE)
+
     joined = group(service, "File Explorer")
     assert len(joined.shortcuts) == 2
-    assert joined.key != old_key
+    assert joined.key == f"shell:{explorer.casefold()}"
     assert service.status(joined) is Status.NEEDS_REAPPLY
 
-    # Both point at one icon file now, named for the joined app.
     assert sorted(service.reapply(service.scan()).changed) == sorted([desktop, pinned])
-    joined = group(service, "File Explorer")
-    assert service.status(joined) is Status.THEMED
+    assert service.status(group(service, "File Explorer")) is Status.THEMED
     assert service.choices.items() == [(joined.key, CHOICE)]
 
 

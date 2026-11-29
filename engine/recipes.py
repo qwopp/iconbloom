@@ -68,7 +68,7 @@ class OpDef:
 
 _SHAPES = ("squircle", "circle", "rounded")
 
-_CORNERS = ("top-right", "top-left", "bottom-right", "bottom-left")
+CORNERS = ("top-right", "top-left", "bottom-right", "bottom-left")
 
 OPS: Mapping[str, OpDef] = {
     "tint": OpDef(
@@ -152,7 +152,7 @@ OPS: Mapping[str, OpDef] = {
         ops.badge,
         {
             "asset": Param("asset", required=True),
-            "corner": Param("choice", "top-right", choices=(*_CORNERS, "random")),
+            "corner": Param("choice", "top-right", choices=(*CORNERS, "random")),
             "scale": Param("number", 0.35, low=0.1, high=0.6),
             "rotation": Param("number", 0.0, low=-180, high=180, jitter=12),
         },
@@ -167,9 +167,10 @@ class Step:
     params: Mapping[str, Json] = field(default_factory=dict[str, Json])
 
 
-# Where an accessory sits: a corner, or over the icon like the blush face.
-FACE_PLACE = "face"
-PLACES = (*_CORNERS, FACE_PLACE)
+# The drawing worn over the icon (cheeks and eyes) rather than in a corner.
+FACE_ASSET = "face"
+# What a choice stores for "no decoration at all"; no drawing may be called this.
+NO_ACCESSORY = "none"
 # Between the library's badges (0.35 to 0.4): visible at desktop size, not crowding.
 ACCESSORY_SCALE = 0.38
 
@@ -177,20 +178,24 @@ ACCESSORY_SCALE = 0.38
 @dataclass(frozen=True)
 class Accessory:
     """A decoration worn on top of any style, in place of the style's own: one of the
-    theme's drawings, by asset name."""
+    theme's drawings, by asset name, in a corner. The face goes over the icon instead."""
 
     asset: str
-    place: str = "top-right"
+    corner: str = CORNERS[0]
+
+    @property
+    def in_corner(self) -> bool:
+        return self.asset != FACE_ASSET
 
     def step(self, theme: "Theme") -> Step:
         """The op that draws it. Raises RecipeError if the theme can't."""
-        if self.asset not in theme.assets or not ID_PATTERN.fullmatch(self.asset):
+        if self.asset not in theme.assets:
             raise RecipeError(f"theme '{theme.id}' has no drawing '{self.asset}'")
-        if self.place == FACE_PLACE:
+        if not self.in_corner:
             return Step("overlay_face", {"face": self.asset})
-        if self.place not in _CORNERS:
-            raise RecipeError(f"an accessory can't go at '{self.place}'")
-        return Step("badge", {"asset": self.asset, "corner": self.place, "scale": ACCESSORY_SCALE})
+        if self.corner not in CORNERS:
+            raise RecipeError(f"an accessory can't go at '{self.corner}'")
+        return Step("badge", {"asset": self.asset, "corner": self.corner, "scale": ACCESSORY_SCALE})
 
 
 _RECIPE_FIELDS = frozenset({"id", "label", "family", "ops"})
@@ -357,6 +362,17 @@ def parse_hex(value: str) -> ops.RGB:
     if not _HEX_COLOR.match(value):
         raise ValueError(f"{value!r} is not a #RRGGBB color")
     return (int(value[1:3], 16), int(value[3:5], 16), int(value[5:7], 16))
+
+
+def to_hex(color: ops.RGB) -> str:
+    """``parse_hex`` the other way: "#4F8FE0"."""
+    return "#{:02X}{:02X}{:02X}".format(*color)
+
+
+def normal_hex(value: str) -> str:
+    """A #RRGGBB color written one way (upper case), so equal colors compare equal.
+    Raises ValueError if it isn't one."""
+    return to_hex(parse_hex(value))
 
 
 class _Resolver:

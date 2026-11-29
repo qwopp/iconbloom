@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from app import cli
-from engine.recipes import FACE_PLACE, Accessory
+from engine.recipes import Accessory
 from tests.fakes import FakeDesktop
 
 
@@ -147,12 +147,12 @@ def test_store_apps_are_listed_and_get_a_shortcut_to_pin(
 def test_apply_with_an_accessory(env: FakeDesktop, capsys: pytest.CaptureFixture[str]) -> None:
     env.make("Paint")
     args = ["apply", "Paint", "--recipe", "pastel_recolor", "--accessory", "heart"]
-    assert _run(env, *args, "--place", "bottom-left") == 0
+    assert _run(env, *args, "--corner", "bottom-left") == 0
     ((_, choice),) = env.service().choices.items()
     assert choice.decorations == (Accessory("heart", "bottom-left"),)
 
     assert _run(env, "apply", "Paint", "--recipe", "pastel_recolor", "--accessory", "face") == 0
-    assert env.service().choices.items()[0][1].place == FACE_PLACE
+    assert env.service().choices.items()[0][1].decorations == (Accessory("face"),)
 
     capsys.readouterr()
     assert _run(env, "apply", "Paint", "--recipe", "pastel_recolor", "--accessory", "crown") != 0

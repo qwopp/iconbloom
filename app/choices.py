@@ -7,26 +7,17 @@ after the shortcut is recreated.
 
 import json
 import logging
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from datetime import UTC, datetime
 from pathlib import Path
 
-from engine.recipes import FACE_PLACE, RENDER_VERSION, Accessory
+from engine.recipes import CORNERS, NO_ACCESSORY, RENDER_VERSION, Accessory
 from platform_win.fileio import write_json
 from platform_win.shortcuts import slug_of
 
 log = logging.getLogger(__name__)
 
 CHOICES_VERSION = 1
-NO_ACCESSORY = "none"
-DEFAULT_PLACE = "top-right"
-_PLACE_CODES = {
-    "top-left": "tl",
-    "top-right": "tr",
-    "bottom-left": "bl",
-    "bottom-right": "br",
-    FACE_PLACE: "face",
-}
 CUSTOM_RECIPE = "custom"
 
 
@@ -39,9 +30,9 @@ class Choice:
     # of the app's icon. With the "custom" recipe it's used exactly as it is.
     custom_image: str | None = None
     # The decoration worn instead of the style's own: a drawing's name, NO_ACCESSORY
-    # for none, or None to keep the style's own. ``place`` is where it sits.
+    # for none, or None to keep the style's own; in ``corner`` unless it's the face.
     accessory: str | None = None
-    place: str = DEFAULT_PLACE
+    corner: str = CORNERS[0]
     # "#RRGGBB" to draw the theme in shades of that color; None for the theme's own.
     color: str | None = None
 
@@ -67,18 +58,19 @@ class Choice:
             return None
         if self.accessory == NO_ACCESSORY:
             return ()
-        return (Accessory(self.accessory, self.place),)
+        return (Accessory(self.accessory, self.corner),)
 
     @property
     def file_tag(self) -> str:
         """Part of the generated .ico name; differs whenever the picture would."""
         # "-" never appears in an id (a-z, 0-9 and _ only), so no two looks share a tag.
         style = f"{self.theme}-{self.recipe}" + (f"-s{self.seed}" if self.seed else "")
-        if self.accessory == NO_ACCESSORY:
+        for accessory in self.decorations or ():
+            style += f"-a{accessory.asset}"
+            if accessory.in_corner:
+                style += "_" + accessory.corner.replace("-", "")
+        if self.decorations == ():
             style += f"-a{NO_ACCESSORY}"
-        elif self.accessory is not None:
-            # Short codes: a corner's name has a "-" in it.
-            style += f"-a{self.accessory}_{_PLACE_CODES.get(self.place, self.place)}"
         if self.color is not None:
             style += f"-c{self.color.removeprefix('#').lower()}"
         if self.custom_image is None:
@@ -176,7 +168,10 @@ class ChoiceStore:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
             if raw.get("version") != CHOICES_VERSION:
                 raise ValueError("unknown version")
-            choices = {k: Choice(**v) for k, v in raw["choices"].items()}
+            # Fields a newer version added are left out, so its file still loads here.
+            choices = {
+                k: Choice(**{f: v[f] for f in _FIELDS if f in v}) for k, v in raw["choices"].items()
+            }
             skipped = set(raw["skipped"])
             drawn = {str(k): int(v) for k, v in raw.get("drawn", {}).items()}
             if "images" in raw:
@@ -206,14 +201,10 @@ class ChoiceStore:
         write_json(self._path, payload)
 
 
+_FIELDS = {f.name: f.default for f in fields(Choice)}
+
+
 def _stored(choice: Choice) -> dict[str, object]:
-    """A choice as saved, leaving out accessory and color fields at their defaults, so a
-    file from someone who never picks one still loads in versions from before them."""
-    stored = asdict(choice)
-    if choice.accessory is None:
-        del stored["accessory"]
-    if choice.place == DEFAULT_PLACE:
-        del stored["place"]
-    if choice.color is None:
-        del stored["color"]
-    return stored
+    """A choice as saved, leaving out fields at their defaults: shorter, and a file from
+    someone who never picks an accessory or color still loads in versions before them."""
+    return {k: v for k, v in asdict(choice).items() if v != _FIELDS[k]}

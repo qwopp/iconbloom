@@ -4,20 +4,21 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QColorDialog, QMenu, QToolButton, QWidget
 
+from engine.recipes import normal_hex, to_hex
 from engine.themes import Theme
 
 SWATCH = 14
 # A spread of hues, plus a grey: enough to start from; "Any color…" does the rest.
 PRESETS = {
-    "Red": "#E05555",
-    "Orange": "#F08C3A",
-    "Yellow": "#E8C547",
-    "Green": "#4CAF6A",
-    "Teal": "#2BB3A8",
-    "Blue": "#4F8FE0",
-    "Purple": "#8E6BD8",
-    "Pink": "#E86AA6",
-    "Grey": "#7A7A85",
+    "#E05555": "Red",
+    "#F08C3A": "Orange",
+    "#E8C547": "Yellow",
+    "#4CAF6A": "Green",
+    "#2BB3A8": "Teal",
+    "#4F8FE0": "Blue",
+    "#8E6BD8": "Purple",
+    "#E86AA6": "Pink",
+    "#7A7A85": "Grey",
 }
 
 
@@ -56,7 +57,7 @@ class ColorButton(QToolButton):
         self.theme_action.triggered.connect(lambda: self.pick(None))
         menu.addSeparator()
         self.preset_actions: dict[str, QAction] = {}
-        for name, color in PRESETS.items():
+        for color, name in PRESETS.items():
             action = menu.addAction(swatch(color), name)
             action.triggered.connect(lambda _=False, c=color: self.pick(c))
             self.preset_actions[color] = action
@@ -70,27 +71,19 @@ class ColorButton(QToolButton):
         self._theme = theme
         self._show()
 
-    def reset(self) -> None:
-        """A different icon was picked: back to the theme's own colors."""
-        self.color = None
+    def pick(self, color: str | None, *, emit: bool = True) -> None:
+        """Pick as the user would; without ``emit``, quietly (for a new icon)."""
+        self.color = None if color is None else normal_hex(color)
         self._show()
-
-    def pick(self, color: str | None) -> None:
-        self.color = color.upper() if color is not None else None
-        self._show()
-        self.changed.emit()
+        if emit:
+            self.changed.emit()
 
     def choose_any(self) -> None:
-        start = QColor(self.color or self._main())
+        start = QColor(self.color or to_hex(self._theme.palette["main"]))
         chosen = QColorDialog.getColor(start, self.window(), "Draw the styles in…")
         if chosen.isValid():
             self.pick(chosen.name())
 
-    def _main(self) -> str:
-        r, g, b = self._theme.palette["main"]
-        return f"#{r:02X}{g:02X}{b:02X}"
-
     def _show(self) -> None:
-        self.setIcon(swatch(self.color or self._main()))
-        names = {color: name for name, color in PRESETS.items()}
-        self.setText("Color" if self.color is None else names.get(self.color, self.color))
+        self.setIcon(swatch(self.color or to_hex(self._theme.palette["main"])))
+        self.setText("Color" if self.color is None else PRESETS.get(self.color, self.color))

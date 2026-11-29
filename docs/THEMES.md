@@ -157,7 +157,8 @@ Set the tokens your decorations use; rendering names any that are missing.
 
 Every asset is also offered as an accessory, which people can put on any style in place of its
 own decoration, so the bundled themes list all of the library's drawings. List yours under
-`assets` (names in `a-z`, `0-9` and `_`), then render them:
+`assets` (names in `a-z`, `0-9` and `_`; `none` is taken, and `face` is worn over the icon
+rather than in a corner), then render them:
 
 ```bash
 uv run python -m scripts.render_assets my_theme

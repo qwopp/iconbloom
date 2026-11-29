@@ -7,8 +7,7 @@ from PIL import Image
 from engine import ops
 from engine.families import Family
 from engine.recipes import (
-    FACE_PLACE,
-    PLACES,
+    CORNERS,
     Accessory,
     Json,
     RecipeError,
@@ -175,7 +174,7 @@ def test_an_accessory_is_left_out_at_small_sizes(kawaii: Theme) -> None:
 
 def test_the_face_goes_over_the_icon(kawaii: Theme) -> None:
     recipe = kawaii.recipe("bubble_cream")
-    face = render(recipe, _icon(), kawaii, decorations=[Accessory("face", FACE_PLACE)])
+    face = render(recipe, _icon(), kawaii, decorations=[Accessory("face")])
     assert face.tobytes() != render(recipe, _icon(), kawaii).tobytes()
 
 
@@ -197,14 +196,14 @@ def test_an_accessory_the_theme_cant_draw_is_refused(
 @given(data=st.data())
 def test_accessories_keep_the_render_inside_its_border(kawaii: Theme, data: st.DataObject) -> None:
     asset = data.draw(st.sampled_from(sorted(kawaii.assets)))
-    place = FACE_PLACE if asset == "face" else data.draw(st.sampled_from(PLACES[:-1]))
+    corner = data.draw(st.sampled_from(CORNERS))
     recipe = data.draw(st.sampled_from(kawaii.recipes))
     out = render(
         recipe,
         _icon(),
         kawaii,
         seed=data.draw(st.integers(0, 50)),
-        decorations=[Accessory(asset, place)],
+        decorations=[Accessory(asset, corner)],
     )
     alpha = np.asarray(out.getchannel("A"))
     pad = ops.PAD

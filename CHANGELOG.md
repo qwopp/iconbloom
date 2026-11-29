@@ -10,7 +10,7 @@ All notable changes to Iconbloom are documented here. The format follows
 
 - Accessories: put a bow, heart, star, face or any of the theme's other drawings on every
   style, in the corner you pick, or take a style's own decoration off. Every theme now has
-  all ten drawings. The command line takes `--accessory` and `--place`.
+  all ten drawings. The command line takes `--accessory` and `--corner`.
 - Color: draw every style in shades of one color, from a few presets or any color you pick.
   Each shade keeps how light it was, so a dark theme stays dark. The command line takes
   `--color`.

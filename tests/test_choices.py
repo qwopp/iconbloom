@@ -2,8 +2,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from app.choices import NO_ACCESSORY, Choice, ChoiceStore
-from engine.recipes import FACE_PLACE, RENDER_VERSION, Accessory
+from app.choices import Choice, ChoiceStore
+from engine.recipes import NO_ACCESSORY, RENDER_VERSION, Accessory
 from platform_win.shortcuts import slug_of
 
 
@@ -144,19 +144,19 @@ def test_accessory_tags_differ_per_look() -> None:
         Choice("t", "r").file_tag,
         Choice("t", "r", accessory=NO_ACCESSORY).file_tag,
         Choice("t", "r", accessory="bow").file_tag,
-        Choice("t", "r", accessory="bow", place="bottom-left").file_tag,
+        Choice("t", "r", accessory="bow", corner="bottom-left").file_tag,
         Choice("t", "r", accessory="star").file_tag,
-        Choice("t", "r", accessory="face", place=FACE_PLACE).file_tag,
+        Choice("t", "r", accessory="face").file_tag,
         Choice("t", "r", seed=2, accessory="bow").file_tag,
     }
     assert len(tags) == 7
-    assert Choice("t", "r", accessory="bow", place="bottom-left").file_tag == "t-r-abow_bl"
+    assert Choice("t", "r", accessory="bow", corner="bottom-left").file_tag == "t-r-abow_bottomleft"
 
 
 def test_decorations_follow_the_accessory() -> None:
     assert Choice("t", "r").decorations is None
     assert Choice("t", "r", accessory=NO_ACCESSORY).decorations == ()
-    assert Choice("t", "r", accessory="bow", place="top-left").decorations == (
+    assert Choice("t", "r", accessory="bow", corner="top-left").decorations == (
         Accessory("bow", "top-left"),
     )
 
@@ -164,20 +164,30 @@ def test_decorations_follow_the_accessory() -> None:
 def test_accessories_round_trip_and_defaults_stay_out_of_the_file(tmp_path: Path) -> None:
     path = tmp_path / "choices.json"
     store = ChoiceStore(path)
-    worn = Choice("kawaii_pink", "tile_bow", accessory="heart", place="bottom-left")
+    worn = Choice("kawaii_pink", "tile_bow", accessory="heart", corner="bottom-left")
     store.set("worn", worn)
     store.set("plain", Choice("kawaii_pink", "tile_bow"))
     assert ChoiceStore(path).get("worn") == worn
     saved = json.loads(path.read_text(encoding="utf-8"))["choices"]
     # So a file from someone who never picked an accessory still loads in older versions.
-    assert set(saved["plain"]) == {"theme", "recipe", "seed", "custom_image"}
+    assert set(saved["plain"]) == {"theme", "recipe"}
     assert saved["worn"]["accessory"] == "heart"
 
 
 def test_a_color_changes_the_tag_and_round_trips(tmp_path: Path) -> None:
     assert Choice("t", "r", color="#4F8FE0").file_tag == "t-r-c4f8fe0"
-    assert Choice("t", "r", accessory="bow", color="#4F8FE0").file_tag == "t-r-abow_tr-c4f8fe0"
+    assert (
+        Choice("t", "r", accessory="bow", color="#4F8FE0").file_tag == "t-r-abow_topright-c4f8fe0"
+    )
     path = tmp_path / "choices.json"
     blue = Choice("kawaii_pink", "tile_bow", color="#4F8FE0")
     ChoiceStore(path).set("app", blue)
     assert ChoiceStore(path).get("app") == blue
+
+
+def test_fields_from_a_newer_version_are_left_out(tmp_path: Path) -> None:
+    path = tmp_path / "choices.json"
+    newer = {"theme": "kawaii_pink", "recipe": "tile_bow", "sparkle_level": 3}
+    payload = {"version": 1, "choices": {"app": newer}, "skipped": []}
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    assert ChoiceStore(path).get("app") == Choice("kawaii_pink", "tile_bow")

@@ -371,9 +371,6 @@ def _match_keys(shortcut: Shortcut) -> list[str]:
     target = shortcut.info.target.strip()
     if target:
         keys.append(f"name:{_normal_target(target)}|{shortcut.name.casefold()}")
-    elif shell_target := shortcut.info.shell_target.strip():
-        # The taskbar's and the Start menu's "File Explorer" both open the same shell item.
-        keys.append(f"shell:{shell_target.casefold()}")
     return keys
 
 
@@ -392,14 +389,21 @@ _TARGET_PREFIX = "target:"
 def group_key(shortcut: Shortcut) -> str:
     """Shortcuts with the same target and arguments are the same app.
 
-    Store-app, installer-advertised and shell-item shortcuts have no target path,
-    so each is keyed by its own location (``group`` still joins links to the same
-    shell item).
+    A link to a shell item (the taskbar's and the Start menu's "File Explorer") is
+    keyed by that item. Store-app and installer-advertised shortcuts have neither,
+    so each stands alone, keyed by its own location.
     """
     target = shortcut.info.target.strip()
     if not target:
-        return "lnk:" + normalize_path(str(shortcut.path))
+        shell_target = shortcut.info.shell_target.strip()
+        return f"shell:{shell_target.casefold()}" if shell_target else link_key(shortcut)
     return f"{_TARGET_PREFIX}{_normal_target(target)}|{shortcut.info.arguments.strip().casefold()}"
+
+
+def link_key(shortcut: Shortcut) -> str:
+    """A shortcut keyed by its own location: how an app with no target is known (and
+    how versions before shell-item keys knew links to one)."""
+    return "lnk:" + normalize_path(str(shortcut.path))
 
 
 def slug_of(key: str) -> str:

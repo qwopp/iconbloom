@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import override
 
 from PIL import Image
-from PySide6.QtCore import QPoint, Qt, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, Signal
 from PySide6.QtGui import QImage, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
@@ -28,7 +28,7 @@ from app.ui.jobs import JobRunner
 from app.ui.widgets import PreviewCard, SizePopup, pixmap_at, to_qimage
 from engine import analyze, ops
 from engine.families import OWN_ROW
-from engine.recipes import parse_hex, render
+from engine.recipes import CORNERS
 from engine.themes import Theme
 from platform_win.shortcuts import ItemKind, Place, ShortcutGroup
 
@@ -217,6 +217,13 @@ class StylePicker(QWidget):
 
     # ---- showing a group ----------------------------------------------------
 
+    @override
+    def minimumSizeHint(self) -> QSize:
+        # Never narrower than a row of the fewest previews. Measured when asked: the
+        # stylesheet sets the scrollbar's width.
+        hint = super().minimumSizeHint()
+        return QSize(max(hint.width(), self.cards_width()), hint.height())
+
     def cards_width(self, columns: int = PREVIEW_COLUMNS) -> int:
         """How wide the panel must be to show ``columns`` previews side by side; by
         default the narrowest it can be."""
@@ -246,8 +253,8 @@ class StylePicker(QWidget):
     def reset(self) -> None:
         """A different icon was picked: back to the default look."""
         self._seed = 0
-        self.accessories.reset()
-        self.color_button.reset()
+        self.accessories.pick(None, CORNERS[0], emit=False)
+        self.color_button.pick(None, emit=False)
         self._clear_cards()
 
     def show_message(self, text: str) -> None:
@@ -308,9 +315,8 @@ class StylePicker(QWidget):
 
     def _render_previews(self, target: ShortcutGroup) -> None:
         theme, seed, service, image = self._theme, self._seed, self._service, self._image
-        accessory, place = self.accessories.accessory, self.accessories.place
+        accessory, corner = self.accessories.accessory, self.accessories.corner
         color = self.color_button.color
-        drawn = theme if color is None else theme.in_color(parse_hex(color))
         # Shuffle and theme switches keep the same original; skip re-extracting it.
         cached = (
             self._previews if self._previews and self._previews.group_key == target.key else None
@@ -332,8 +338,8 @@ class StylePicker(QWidget):
                 ]
             )
             for recipe in analyze.order_recipes(theme.recipes, source):
-                choice = Choice(theme.id, recipe.id, seed, image, accessory, place, color)
-                picture = render(recipe, source, drawn, seed=seed, decorations=choice.decorations)
+                choice = Choice(theme.id, recipe.id, seed, image, accessory, corner, color)
+                picture = service.styles.picture(choice, source)
                 own_row = recipe.family in OWN_ROW
                 previews.append(Preview(recipe.label, choice, to_qimage(picture), own_row=own_row))
             shown = to_qimage(ops.fit_output(icon))  # the same size as the styles
@@ -482,19 +488,18 @@ class StylePicker(QWidget):
         token = self._strip_token
 
         def work(report: Callable[[object], None]) -> None:
+            own: Image.Image | None = None  # an own image looks the same on every icon
             for target in selected:
                 if token != self._strip_token:
                     return  # the selection or style changed; stop drawing this one
                 try:
                     if choice.uses_own_image:
-                        image, _ = service.styles.render(choice)
+                        if own is None:
+                            own, _ = service.styles.render(choice)
+                        image = own
                     else:
                         icon, _ = ops.prepare(service.original_icon(target).image)
-                        theme = service.styles.theme_for(choice)
-                        recipe = theme.recipe(choice.recipe)
-                        image = render(
-                            recipe, icon, theme, seed=choice.seed, decorations=choice.decorations
-                        )
+                        image = service.styles.picture(choice, icon)
                 except Exception:  # one unreadable icon leaves an empty slot, nothing more
                     log.exception("could not preview %s", target.name)
                     continue
