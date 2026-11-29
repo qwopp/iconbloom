@@ -1,3 +1,4 @@
+import colorsys
 import itertools
 import json
 from pathlib import Path
@@ -12,6 +13,7 @@ from engine.recipes import render
 from engine.themes import (
     DEFAULT_THEME,
     THEMES_DIR,
+    Theme,
     ThemeError,
     list_themes,
     load_theme,
@@ -322,3 +324,27 @@ def test_one_color_is_enough_for_every_library_style(tmp_path: Path) -> None:
         render(recipe, icon, one)
     taskbar.looks(one.palette)
     taskbar.gradient_wallpaper((64, 36), one.palette)
+
+
+def test_a_theme_in_another_color_keeps_its_shape(kawaii: Theme) -> None:
+    blue = (79, 143, 224)
+    recolored = kawaii.in_color(blue)
+    assert recolored.palette["main"] == blue
+    assert set(recolored.palette) == set(kawaii.palette)
+    assert recolored.recipes == kawaii.recipes
+    assert recolored.assets is kawaii.assets
+
+    # Light shades stay light and dark ones dark (in the same order), now in blue.
+    def by_lightness(theme: Theme) -> list[str]:
+        lightness = {
+            n: colorsys.rgb_to_hls(*(v / 255 for v in c))[1] for n, c in theme.palette.items()
+        }
+        return sorted(lightness, key=lightness.__getitem__)
+
+    assert by_lightness(recolored) == by_lightness(kawaii)
+    assert all(c[2] >= c[0] for c in recolored.palette.values())
+
+
+def test_a_grey_makes_every_shade_grey(kawaii: Theme) -> None:
+    grey = kawaii.in_color((122, 122, 133))
+    assert all(max(c) - min(c) <= 16 for c in grey.palette.values())

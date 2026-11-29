@@ -172,3 +172,12 @@ def test_accessories_round_trip_and_defaults_stay_out_of_the_file(tmp_path: Path
     # So a file from someone who never picked an accessory still loads in older versions.
     assert set(saved["plain"]) == {"theme", "recipe", "seed", "custom_image"}
     assert saved["worn"]["accessory"] == "heart"
+
+
+def test_a_color_changes_the_tag_and_round_trips(tmp_path: Path) -> None:
+    assert Choice("t", "r", color="#4F8FE0").file_tag == "t-r-c4f8fe0"
+    assert Choice("t", "r", accessory="bow", color="#4F8FE0").file_tag == "t-r-abow_tr-c4f8fe0"
+    path = tmp_path / "choices.json"
+    blue = Choice("kawaii_pink", "tile_bow", color="#4F8FE0")
+    ChoiceStore(path).set("app", blue)
+    assert ChoiceStore(path).get("app") == blue

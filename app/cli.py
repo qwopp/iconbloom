@@ -19,7 +19,7 @@ from app.changes import SKIPPED_EXIT
 from app.choices import DEFAULT_PLACE, NO_ACCESSORY, Choice
 from app.service import ChangeReport, IconService, windows_service
 from app.taskbar import TaskbarChoice, TaskbarService
-from engine.recipes import FACE_PLACE, PLACES
+from engine.recipes import FACE_PLACE, PLACES, parse_hex
 from engine.taskbar import SearchMode, looks
 from engine.themes import DEFAULT_THEME, ThemeError
 from platform_win.backup import BackupCorruptError
@@ -51,7 +51,12 @@ def _cmd_apply(args: argparse.Namespace, service: IconService) -> int:
     theme = service.styles.theme(args.theme)
     theme.recipe(args.recipe)  # fail early on a typo
     place = FACE_PLACE if args.accessory == "face" else args.place
-    choice = Choice(args.theme, args.recipe, args.seed, accessory=args.accessory, place=place)
+    color = None if args.color is None else args.color.upper()
+    if color is not None:
+        parse_hex(color)  # fail early on a typo
+    choice = Choice(
+        args.theme, args.recipe, args.seed, accessory=args.accessory, place=place, color=color
+    )
     for accessory in choice.decorations or ():
         accessory.step(theme)  # the same: a drawing this theme doesn't have
     return _report(
@@ -228,6 +233,7 @@ def build_parser() -> argparse.ArgumentParser:
     apply_cmd.add_argument(
         "--place", choices=_CORNERS, default=DEFAULT_PLACE, help="the accessory's corner"
     )
+    apply_cmd.add_argument("--color", help="#RRGGBB: draw the style in shades of this color")
 
     revert_cmd = add("revert", _cmd_revert, "restore one shortcut's original icon", changes=True)
     revert_cmd.add_argument("name")

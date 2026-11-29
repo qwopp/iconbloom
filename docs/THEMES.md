@@ -103,6 +103,10 @@ Wherever a color is expected, you can write:
 - `"auto"`: the saturated palette color closest in hue to the icon, so a blue icon gets
   your blue-ish shade instead of a muddy one
 
+People can draw any theme in another color. Every palette color then takes that color's hue
+and keeps how light it was, so write palette names wherever a color should follow; hex colors
+(a white outline, say) stay as written.
+
 ## Ops
 
 | Op | What it does | Parameters (defaults) |
