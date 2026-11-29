@@ -30,7 +30,14 @@
     "cloud": "cloud.png",
     "star": "star.png",
     "moon": "moon.png",
-    "sun": "sun.png"
+    "sun": "sun.png",
+    "crown": "crown.png",
+    "wave": "wave.png",
+    "shell": "shell.png",
+    "maple": "maple.png",
+    "acorn": "acorn.png",
+    "bolt": "bolt.png",
+    "ring": "ring.png"
   },
   "recipes": [
     {"use": "pastel_recolor", "label": "Matcha recolor"},

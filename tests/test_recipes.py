@@ -181,7 +181,7 @@ def test_the_face_goes_over_the_icon(kawaii: Theme) -> None:
 @pytest.mark.parametrize(
     ("accessory", "message"),
     [
-        (Accessory("crown"), "no drawing 'crown'"),
+        (Accessory("unicorn"), "no drawing 'unicorn'"),
         (Accessory("bow", "middle"), "can't go at 'middle'"),
     ],
 )
