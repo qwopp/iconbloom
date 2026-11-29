@@ -18,6 +18,8 @@ All notable changes to Iconbloom are documented here. The format follows
 - Ocean Breeze theme: sea blues, teal and sand, with waves, shells and suns.
 - Graphite theme: quiet greys, ink outlines and slate tiles, for anyone who'd rather not
   have pastel, with only a few decorations (a ring, a bolt, a moon).
+- Bold Pop theme: saturated red, yellow and blue with thick black outlines, plus bolts,
+  crowns, stars and hearts.
 
 ### Fixed
 
