@@ -47,7 +47,8 @@ load and are tested on any OS.
   file, a desktop folder, or a Windows icon such as the Recycle Bin (`::{CLSID}`). Scanning
   uses the shell's known folders (and up to three folders deep on the desktop), never
   reads OneDrive online-only files, filters out uninstallers and readmes, and groups items
-  that run the same program with the same arguments or the same name.
+  that run the same program with the same arguments or the same name, or open the same shell
+  item (File Explorer).
 - `item_io.py`: one `ItemIO` per kind of item. Each reads and sets the icon, and saves or
   restores the full state that decides it, so backups work the same way for all of them:
   `ShellLinkIO` (IShellLink), `UrlFileIO` (INI), `FolderIO` (`desktop.ini` plus the

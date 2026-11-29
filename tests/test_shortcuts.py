@@ -13,6 +13,9 @@ from platform_win.shortcuts import (
 )
 from tests.fakes import FakeDesktop, FakeLinkIO
 
+EXPLORER = "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}"
+THIS_PC = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"
+
 
 @pytest.fixture
 def link_io() -> FakeLinkIO:
@@ -101,6 +104,20 @@ def test_store_apps_without_target_stand_alone(tmp_path: Path, link_io: FakeLink
     groups = scan(roots, link_io)
     assert len(groups) == 2
     assert all(g.key.startswith("lnk:") for g in groups)
+
+
+def test_links_to_the_same_shell_item_are_one_app(tmp_path: Path, link_io: FakeLinkIO) -> None:
+    # Windows' own File Explorer links point at a shell item, not a file, so they have no
+    # target; the taskbar's and the Start menu's copies are still the same app.
+    roots = _roots(tmp_path)
+    link_io.create(roots[0].path / "File Explorer.lnk", "", shell_target=EXPLORER)
+    link_io.create(roots[1].path / "File Explorer.lnk", "", shell_target=EXPLORER.lower())
+    link_io.create(roots[1].path / "This PC.lnk", "", shell_target=THIS_PC)
+    groups = scan(roots, link_io)
+    assert sorted((g.name, len(g.shortcuts)) for g in groups) == [
+        ("File Explorer", 2),
+        ("This PC", 1),
+    ]
 
 
 def test_arguments_split_groups(tmp_path: Path, link_io: FakeLinkIO) -> None:

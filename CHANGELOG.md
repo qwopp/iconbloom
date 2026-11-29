@@ -8,6 +8,9 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ### Fixed
 
+- File Explorer is listed once instead of once each for its taskbar pin and its Start menu
+  shortcut. Links to the same shell item, rather than to a file, are now one app, and a style
+  given to either copy before keeps applying to both.
 - A setting of the wrong type in `settings.json` (after a hand edit, say) now falls back to
   its default instead of reaching code that expects something else.
 - UI tests that sometimes failed on timing alone now wait for the change they check, so a

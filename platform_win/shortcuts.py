@@ -108,6 +108,9 @@ class LinkInfo:
     target: str
     arguments: str
     icon: IconLocation
+    # For a link to something that isn't a file (File Explorer, This PC...), where
+    # target is empty: the shell's name for it, such as "::{52205FD8-...}".
+    shell_target: str = ""
 
     @property
     def store_app_id(self) -> str | None:
@@ -368,6 +371,9 @@ def _match_keys(shortcut: Shortcut) -> list[str]:
     target = shortcut.info.target.strip()
     if target:
         keys.append(f"name:{_normal_target(target)}|{shortcut.name.casefold()}")
+    elif shell_target := shortcut.info.shell_target.strip():
+        # The taskbar's and the Start menu's "File Explorer" both open the same shell item.
+        keys.append(f"shell:{shell_target.casefold()}")
     return keys
 
 
@@ -386,8 +392,9 @@ _TARGET_PREFIX = "target:"
 def group_key(shortcut: Shortcut) -> str:
     """Shortcuts with the same target and arguments are the same app.
 
-    Store-app and installer-advertised shortcuts have no target path, so each
-    of those stands alone, keyed by its own location.
+    Store-app, installer-advertised and shell-item shortcuts have no target path,
+    so each is keyed by its own location (``group`` still joins links to the same
+    shell item).
     """
     target = shortcut.info.target.strip()
     if not target:
