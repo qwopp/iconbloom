@@ -63,8 +63,8 @@ from platform_win.shortcuts import (
     Source,
     WindowsIcon,
     default_roots,
-    group_key,
     key_program,
+    link_key,
     normalize_path,
     scan,
 )
@@ -252,7 +252,7 @@ class IconService:
 
     def set_own_image(self, target: ShortcutGroup, image_name: str | None) -> None:
         """Style this app from ``image_name`` from now on (None: the app's icon again)."""
-        self._follow_move(target)
+        self._follow_earlier_key(target)
         self.choices.set_image(target.key, image_name)
 
     def _chosen(self, target: ShortcutGroup) -> Choice | None:
@@ -264,16 +264,15 @@ class IconService:
         return self._earlier_key(target) or target.key
 
     def _earlier_key(self, target: ShortcutGroup) -> str | None:
-        return self._moved_from(target) or self._joined_from(target)
+        return self._moved_from(target) or self._keyed_by_file(target)
 
-    def _joined_from(self, target: ShortcutGroup) -> str | None:
-        """The key one of this app's shortcuts was styled under while it was an app of
-        its own: older versions listed the taskbar's and the Start menu's File Explorer
-        separately."""
+    def _keyed_by_file(self, target: ShortcutGroup) -> str | None:
+        """The key one of this app's shortcuts was styled under when it was known by its
+        own file: versions before shell-item keys listed each File Explorer link alone."""
         if self.choices.get(target.key) is not None or self.choices.is_skipped(target.key):
             return None
         for shortcut in target.shortcuts:
-            key = group_key(shortcut)
+            key = link_key(shortcut)
             if key != target.key and self.choices.get(key) is not None:
                 return key
         return None
@@ -299,8 +298,8 @@ class IconService:
                 return old
         return None
 
-    def _follow_move(self, target: ShortcutGroup) -> None:
-        """Keep a moved or joined app's choice under its new key from now on."""
+    def _follow_earlier_key(self, target: ShortcutGroup) -> None:
+        """Keep the choice of an app whose key changed under its new key from now on."""
         old = self._earlier_key(target)
         if old is not None:
             log.info("%s's style moves to its new key %s", target.name, target.key)
@@ -400,7 +399,7 @@ class IconService:
                 if progress is not None and not progress(i, target):
                     break
                 if not dry_run:
-                    self._follow_move(target)
+                    self._follow_earlier_key(target)
                 choice = choice_for(target)
                 if choice is None:
                     continue

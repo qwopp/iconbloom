@@ -17,7 +17,7 @@ import pytest
 from PIL import Image
 
 from engine import ops
-from engine.recipes import FACE_PLACE, Accessory, parse_hex, render
+from engine.recipes import Accessory, parse_hex, render
 from engine.themes import DEFAULT_THEME, Theme, list_themes, load_theme
 from tests.conftest import REPRESENTATIVE_SAMPLES, load_sample, sample_names
 
@@ -69,7 +69,7 @@ LOOK_CASES: list[tuple[str, str, str, tuple[Accessory, ...] | None, str | None, 
         None,
         "heart",
     ),
-    (DEFAULT_THEME, "simple_glyph", "bubble_cream", (Accessory("face", FACE_PLACE),), None, "face"),
+    (DEFAULT_THEME, "simple_glyph", "bubble_cream", (Accessory("face"),), None, "face"),
     ("mint_matcha", "plate_glyph", "cutout", (Accessory("star", "top-left"),), None, "star"),
     (
         "midnight_neon",

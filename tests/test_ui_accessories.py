@@ -1,8 +1,7 @@
 """The accessory row: one decoration worn on every style, instead of each style's own."""
 
-from app.choices import NO_ACCESSORY
 from app.service import Status
-from engine.recipes import FACE_PLACE, Accessory
+from engine.recipes import CORNERS, NO_ACCESSORY, Accessory
 from tests.fakes import group
 from tests.ui_harness import Harness
 
@@ -29,20 +28,19 @@ def test_an_accessory_goes_on_every_style_and_is_applied(harness: Harness) -> No
     choice = service.choices.get(group(service, "Arcade").key)
     assert choice is not None
     assert choice.accessory == "heart"
-    assert choice.place == "bottom-left"
+    assert choice.corner == "bottom-left"
     assert harness.status("Arcade") is Status.THEMED
 
 
 def test_corners_show_only_for_a_drawing_that_sits_in_one(harness: Harness) -> None:
     bar = harness.window.picker.accessories
-    corners = bar.corner_buttons["top-left"].parentWidget()
-    assert corners is not None
+    corners = bar.corner_group
     assert not corners.isVisible()  # each style's own decoration
     _pick(harness, "star")
     assert corners.isVisible()
     _pick(harness, "face")
     assert not corners.isVisible()
-    assert bar.place == FACE_PLACE
+    assert harness.window.picker.cards[0].choice.decorations == (Accessory("face", "top-right"),)
     _pick(harness, NO_ACCESSORY)
     assert not corners.isVisible()
     assert all(card.choice.decorations == () for card in harness.window.picker.cards)
@@ -53,7 +51,7 @@ def test_another_icon_starts_from_each_styles_own_again(harness: Harness) -> Non
     harness.select("Browser")
     bar = harness.window.picker.accessories
     assert bar.accessory is None
-    assert bar.place == "top-right"
+    assert bar.corner == "top-right"
     assert all(card.choice.accessory is None for card in harness.window.picker.cards)
 
 
@@ -66,3 +64,7 @@ def test_a_theme_switch_keeps_the_accessory(harness: Harness) -> None:
     assert all(
         c.choice.decorations == (Accessory("moon", "top-left"),) for c in window.picker.cards
     )
+
+
+def test_there_is_a_button_for_every_corner(harness: Harness) -> None:
+    assert set(harness.window.picker.accessories.corner_buttons) == set(CORNERS)

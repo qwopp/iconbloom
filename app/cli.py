@@ -16,17 +16,15 @@ from dataclasses import replace
 from pathlib import Path
 
 from app.changes import SKIPPED_EXIT
-from app.choices import DEFAULT_PLACE, NO_ACCESSORY, Choice
+from app.choices import Choice
 from app.service import ChangeReport, IconService, windows_service
 from app.taskbar import TaskbarChoice, TaskbarService
-from engine.recipes import FACE_PLACE, PLACES, parse_hex
+from engine.recipes import CORNERS, NO_ACCESSORY, normal_hex, to_hex
 from engine.taskbar import SearchMode, looks
 from engine.themes import DEFAULT_THEME, ThemeError
 from platform_win.backup import BackupCorruptError
 from platform_win.extract import ExtractionError
 from platform_win.shortcuts import ShortcutGroup
-
-_CORNERS = [place for place in PLACES if place != FACE_PLACE]
 
 type Command = Callable[[argparse.Namespace, IconService], int]
 
@@ -50,12 +48,14 @@ def _cmd_apply(args: argparse.Namespace, service: IconService) -> int:
     target = _find(service, args.name)
     theme = service.styles.theme(args.theme)
     theme.recipe(args.recipe)  # fail early on a typo
-    place = FACE_PLACE if args.accessory == "face" else args.place
-    color = None if args.color is None else args.color.upper()
-    if color is not None:
-        parse_hex(color)  # fail early on a typo
+    color = None if args.color is None else normal_hex(args.color)  # fails on a typo
     choice = Choice(
-        args.theme, args.recipe, args.seed, accessory=args.accessory, place=place, color=color
+        args.theme,
+        args.recipe,
+        args.seed,
+        accessory=args.accessory,
+        corner=args.corner,
+        color=color,
     )
     for accessory in choice.decorations or ():
         accessory.step(theme)  # the same: a drawing this theme doesn't have
@@ -92,7 +92,7 @@ def _taskbar(service: IconService) -> TaskbarService:
 def _cmd_taskbar_show(_args: argparse.Namespace, service: IconService) -> int:
     taskbar = _taskbar(service)
     bar = taskbar.current()
-    color = "#{:02X}{:02X}{:02X}".format(*bar.color) if bar.color else "Windows' own"
+    color = to_hex(bar.color) if bar.color else "Windows' own"
     print(f"color:         {color}")
     print(f"frosted glass: {_yes(bar.transparency)}")
     if taskbar.win11:
@@ -231,7 +231,7 @@ def build_parser() -> argparse.ArgumentParser:
         f"or '{NO_ACCESSORY}'",
     )
     apply_cmd.add_argument(
-        "--place", choices=_CORNERS, default=DEFAULT_PLACE, help="the accessory's corner"
+        "--corner", choices=CORNERS, default=CORNERS[0], help="the accessory's corner"
     )
     apply_cmd.add_argument("--color", help="#RRGGBB: draw the style in shades of this color")
 

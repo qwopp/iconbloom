@@ -145,7 +145,7 @@ class ShortcutList(QWidget):
     def _build_place_tabs(self) -> FlowLayout:
         # The tabs wrap onto a second row in a narrow list rather than widening it: their
         # counts, and Windows' wider font, would otherwise decide the list's width.
-        row = FlowLayout(spacing=4)
+        row = FlowLayout()
         tabs = QButtonGroup(self)
         tabs.setExclusive(True)
         self.place_buttons: dict[Place | None, QPushButton] = {}

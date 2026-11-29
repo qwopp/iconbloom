@@ -166,6 +166,8 @@ def test_asset_loading(tmp_path: Path) -> None:
         ({"palette": {"main": "pink"}}, "palette color 'main'"),
         ({"assets": ["bow.png"]}, "'assets' must be an object"),
         ({"assets": {"bow": 1}}, "asset 'bow' must be a file name"),
+        ({"assets": {"Bow Tie": "bow.png"}}, "asset name 'Bow Tie' must be a-z"),
+        ({"assets": {"none": "bow.png"}}, "and not 'none'"),
         ({"assets": {"bow": "bow.png"}}, "bow.png not found"),
         ({"assets": {"bow": "theme.json"}}, "is not an image"),
         ({"recipes": []}, "'recipes' must be a non-empty list"),

@@ -54,18 +54,23 @@ class Styles:
                 return own, own
         if prepared is None:
             raise ValueError(f"rendering {choice.file_tag} needs the original icon")
-        theme = self.theme_for(choice)
-        recipe = theme.recipe(choice.recipe)
-        seed, decorations = choice.seed, choice.decorations
-        return (
-            render(recipe, prepared, theme, seed=seed, decorations=decorations),
-            render(recipe, prepared, theme, seed=seed, decorations=decorations, simplified=True),
-        )
+        return self.picture(choice, prepared), self.picture(choice, prepared, simplified=True)
 
-    def theme_for(self, choice: Choice) -> Theme:
-        """The choice's theme, in its color if it has one."""
+    def picture(
+        self, choice: Choice, icon: Image.Image, *, simplified: bool = False
+    ) -> Image.Image:
+        """The choice's style drawn on ``icon``: its theme in its color, its accessory."""
         theme = self.theme(choice.theme)
-        return theme if choice.color is None else theme.in_color(parse_hex(choice.color))
+        if choice.color is not None:
+            theme = theme.in_color(parse_hex(choice.color))
+        return render(
+            theme.recipe(choice.recipe),
+            icon,
+            theme,
+            seed=choice.seed,
+            simplified=simplified,
+            decorations=choice.decorations,
+        )
 
     def custom_source(self, image_name: str) -> Image.Image:
         """The user's stored image, prepared like an app's icon so any style applies."""

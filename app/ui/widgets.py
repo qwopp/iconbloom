@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
     QVBoxLayout,
     QWidget,
+    QWidgetItem,
 )
 
 from app.changes import Status
@@ -263,14 +264,20 @@ class FlowLayout(QLayout):
     Qt's flow layout example). Its minimum width is its widest item, so what it holds
     never decides how wide its panel must be."""
 
-    def __init__(self, parent: QWidget | None = None, spacing: int = 4) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._items: list[QLayoutItem] = []
-        self._gap = spacing
+        self.setSpacing(4)
 
     @override
     def addItem(self, arg__1: QLayoutItem) -> None:
         self._items.append(arg__1)
+
+    def insert_widget(self, index: int, widget: QWidget) -> None:
+        """Like ``addWidget``, at ``index``."""
+        self.addChildWidget(widget)
+        self._items.insert(index, QWidgetItem(widget))
+        self.invalidate()
 
     @override
     def count(self) -> int:
@@ -311,7 +318,7 @@ class FlowLayout(QLayout):
         # Everything on one row, when there's room.
         shown = self._shown()
         width = sum(item.sizeHint().width() for item in shown)
-        width += self._gap * max(len(shown) - 1, 0)
+        width += self.spacing() * max(len(shown) - 1, 0)
         height = max((item.sizeHint().height() for item in shown), default=0)
         margins = self.contentsMargins()
         return QSize(
@@ -339,7 +346,7 @@ class FlowLayout(QLayout):
                 rows.append([])
                 x = area.x()
             rows[-1].append(item)
-            x += width + self._gap
+            x += width + self.spacing()
         y = area.y()
         for row in rows:
             height = max((item.sizeHint().height() for item in row), default=0)
@@ -348,6 +355,6 @@ class FlowLayout(QLayout):
                 hint = item.sizeHint()
                 if move:
                     item.setGeometry(QRect(QPoint(x, y + (height - hint.height()) // 2), hint))
-                x += hint.width() + self._gap
-            y += height + self._gap
-        return y - self._gap - rect.y() + margins.bottom()
+                x += hint.width() + self.spacing()
+            y += height + self.spacing()
+        return y - self.spacing() - rect.y() + margins.bottom()
