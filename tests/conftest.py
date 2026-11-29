@@ -62,9 +62,11 @@ def desktop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeDes
     monkeypatch.setattr(sys, "excepthook", sys.__excepthook__)
 
 
-# Golden-tested for every theme besides the default: colorful, a plain glyph,
-# a gradient, a tiny icon and a logo on a plain plate (for the cut-out styles).
-REPRESENTATIVE_SAMPLES = ("multicolor", "simple_glyph", "gradient_app", "tiny", "plate_glyph")
+# Golden-tested for every theme besides the default: colorful, a dark glyph (for the
+# tile's contrast rim) and a logo on a plain plate (for the cut-out styles). The
+# default theme pins every sample, and every theme is still rendered on every sample
+# (test_themes), so a theme's own colors on these three are what its goldens add.
+REPRESENTATIVE_SAMPLES = ("multicolor", "simple_glyph", "plate_glyph")
 
 
 def sample_names() -> list[str]:

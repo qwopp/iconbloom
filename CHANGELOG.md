@@ -45,6 +45,9 @@ All notable changes to Iconbloom are documented here. The format follows
   now fits a small laptop screen, with the place tabs wrapping when there's no room.
 - The test suite runs in parallel (about three times faster), drops tests that repeated
   others, and CI keeps overall coverage at 90% or more.
+- Golden images pin themes other than the default on three sample icons instead of five,
+  which keeps the repository about a third smaller as themes are added. Every theme is
+  still rendered on every sample.
 
 ## [0.11.1] - 2026-11-22
 

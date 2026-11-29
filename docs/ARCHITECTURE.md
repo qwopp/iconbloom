@@ -167,7 +167,7 @@ pins, which outlive an uninstall.
 ## Testing
 
 - The `tests/goldens/` images pin every recipe's output: Kawaii Pink on every sample icon,
-  the other themes on five representative ones. A rules test checks every bundled theme
+  the other themes on three representative ones. A rules test checks every bundled theme
   (20 styles, a recolor first, no two neighbors of the same family, then the cut-out row).
 - Hypothesis property tests check the op invariants.
 - `tests/fakes.py` stands in for the user's shortcut folders (`FakeDesktop`) and for
