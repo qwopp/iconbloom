@@ -71,8 +71,8 @@ one-color theme still gets every style.
 | `cream` | the plain tile color (dark in a dark theme) |
 | `paper` | the white of outlines, highlights and white-on-a-tile icons (white unless you set it; an off-white suits a warm theme) |
 
-Some library recipes also add decorations, so their themes list these `assets`: `bow`,
-`heart`, `sparkle`, `star` and `face`.
+Some library recipes also add decorations, so a theme using them lists those `assets`
+(`bow`, `heart`, `sparkle`, `star` and `face`). Every asset is also offered as an accessory.
 
 ## Order and families
 

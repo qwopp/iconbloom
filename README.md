@@ -1,6 +1,6 @@
 # Iconbloom
 
-Restyle your Windows desktop into one cute, matching theme, one icon at a time. Offline, instant, and undoable with one click.
+Restyle your Windows desktop into one matching theme (cute, bold or minimal), one icon at a time. Offline, instant, and undoable with one click.
 
 [![CI](https://github.com/qwopp/iconbloom/actions/workflows/ci.yml/badge.svg)](https://github.com/qwopp/iconbloom/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff9ec4.svg)](LICENSE)
@@ -9,11 +9,13 @@ Restyle your Windows desktop into one cute, matching theme, one icon at a time. 
 
 ![Real app icons before, and in every theme](docs/screenshots/before-after.png)
 
-![Picking styles, switching themes and dark mode](docs/screenshots/picker.gif)
+![Picking styles, switching themes, adding an accessory and a color, and dark mode](docs/screenshots/picker.gif)
 
 ## FAQ
 
 **Can I undo it?** Yes. **Revert** or **Revert all** puts every original back, and so does the uninstaller. Iconbloom only changes which icon something shows, never your apps.
+
+**Can I add a bow, or pick my own colors?** Yes. The **Accessory** row puts a bow, star, crown or any of the theme's drawings on every style, in the corner you pick, and **Color** draws them all in one color.
 
 **Can it style the taskbar too?** Yes. Open **Taskbar** at the top to give it your theme's color, frosted glass and layout, with a live preview. It uses Windows' own settings, and **Revert** puts them back.
 
