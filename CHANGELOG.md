@@ -20,6 +20,8 @@ All notable changes to Iconbloom are documented here. The format follows
   have pastel, with only a few decorations (a ring, a bolt, a moon).
 - Bold Pop theme: saturated red, yellow and blue with thick black outlines, plus bolts,
   crowns, stars and hearts.
+- Autumn Harvest theme: rust, mustard, olive and bark brown, with maple leaves, acorns,
+  leaves and suns.
 
 ### Fixed
 
