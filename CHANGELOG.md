@@ -6,6 +6,12 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Accessories: put a bow, heart, star, face or any of the theme's other drawings on every
+  style, in the corner you pick, or take a style's own decoration off. Every theme now has
+  all ten drawings. The command line takes `--accessory` and `--place`.
+
 ### Fixed
 
 - File Explorer is listed once instead of once each for its taskbar pin and its Start menu

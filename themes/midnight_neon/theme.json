@@ -26,7 +26,11 @@
     "face": "face.png",
     "sparkle": "sparkle.png",
     "star": "star.png",
-    "moon": "moon.png"
+    "moon": "moon.png",
+    "flower": "flower.png",
+    "leaf": "leaf.png",
+    "cloud": "cloud.png",
+    "sun": "sun.png"
   },
   "recipes": [
     {"use": "pastel_recolor", "label": "Neon recolor"},

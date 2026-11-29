@@ -26,7 +26,11 @@
     "face": "face.png",
     "sparkle": "sparkle.png",
     "star": "star.png",
-    "cloud": "cloud.png"
+    "cloud": "cloud.png",
+    "flower": "flower.png",
+    "leaf": "leaf.png",
+    "moon": "moon.png",
+    "sun": "sun.png"
   },
   "recipes": [
     "pastel_recolor",

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from app.changes import REVERTIBLE
 from app.choices import Choice
 from app.service import IconService
+from app.ui.accessory_bar import AccessoryBar
 from app.ui.controls import count, make_button
 from app.ui.jobs import JobRunner
 from app.ui.widgets import PreviewCard, SizePopup, pixmap_at, to_qimage
@@ -101,6 +102,9 @@ class StylePicker(QWidget):
         layout.setContentsMargins(16, 12, 16, 12)
         layout.setSpacing(10)
         layout.addLayout(self._build_header())
+        self.accessories = AccessoryBar(theme)
+        self.accessories.changed.connect(self._on_accessory_changed)
+        layout.addWidget(self.accessories)
         layout.addWidget(self._build_cards(), 1)
         layout.addWidget(self._build_selection_strip())
         layout.addLayout(self._build_actions())
@@ -230,12 +234,14 @@ class StylePicker(QWidget):
 
     def set_theme(self, theme: Theme) -> None:
         self._theme = theme
+        self.accessories.set_theme(theme)
         if self._target is not None:
             self.show_group(self._target)
 
     def reset(self) -> None:
         """A different icon was picked: back to the default look."""
         self._seed = 0
+        self.accessories.reset()
         self._clear_cards()
 
     def show_message(self, text: str) -> None:
@@ -260,6 +266,10 @@ class StylePicker(QWidget):
         self._target = target
         upscaled = self._previews.upscaled if self._previews is not None else False
         self._set_detail(target, upscaled=upscaled)
+
+    def _on_accessory_changed(self) -> None:
+        if self._target is not None:
+            self.show_group(self._target)
 
     def shuffle(self) -> None:
         if self._target is not None:
@@ -291,6 +301,7 @@ class StylePicker(QWidget):
 
     def _render_previews(self, target: ShortcutGroup) -> None:
         theme, seed, service, image = self._theme, self._seed, self._service, self._image
+        accessory, place = self.accessories.accessory, self.accessories.place
         # Shuffle and theme switches keep the same original; skip re-extracting it.
         cached = (
             self._previews if self._previews and self._previews.group_key == target.key else None
@@ -311,15 +322,11 @@ class StylePicker(QWidget):
                     Preview("Your image", Choice.custom(image), to_qimage(ops.fit_output(source)))
                 ]
             )
-            previews += [
-                Preview(
-                    recipe.label,
-                    Choice(theme.id, recipe.id, seed, custom_image=image),
-                    to_qimage(render(recipe, source, theme, seed=seed)),
-                    own_row=recipe.family in OWN_ROW,
-                )
-                for recipe in analyze.order_recipes(theme.recipes, source)
-            ]
+            for recipe in analyze.order_recipes(theme.recipes, source):
+                choice = Choice(theme.id, recipe.id, seed, image, accessory, place)
+                picture = render(recipe, source, theme, seed=seed, decorations=choice.decorations)
+                own_row = recipe.family in OWN_ROW
+                previews.append(Preview(recipe.label, choice, to_qimage(picture), own_row=own_row))
             shown = to_qimage(ops.fit_output(icon))  # the same size as the styles
             return PreviewSet(target.key, icon, shown, upscaled, previews)
 
@@ -475,7 +482,10 @@ class StylePicker(QWidget):
                     else:
                         icon, _ = ops.prepare(service.original_icon(target).image)
                         theme = service.styles.theme(choice.theme)
-                        image = render(theme.recipe(choice.recipe), icon, theme, seed=choice.seed)
+                        recipe = theme.recipe(choice.recipe)
+                        image = render(
+                            recipe, icon, theme, seed=choice.seed, decorations=choice.decorations
+                        )
                 except Exception:  # one unreadable icon leaves an empty slot, nothing more
                     log.exception("could not preview %s", target.name)
                     continue

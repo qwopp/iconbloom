@@ -27,7 +27,10 @@
     "sparkle": "sparkle.png",
     "leaf": "leaf.png",
     "flower": "flower.png",
-    "cloud": "cloud.png"
+    "cloud": "cloud.png",
+    "star": "star.png",
+    "moon": "moon.png",
+    "sun": "sun.png"
   },
   "recipes": [
     {"use": "pastel_recolor", "label": "Matcha recolor"},

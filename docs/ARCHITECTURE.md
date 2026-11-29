@@ -23,7 +23,8 @@ future macOS port.
 - `recipes.py`: the op registry, parameter checking, and `render()`. Theme-level values (palette
   names, asset names, shuffle choices) are turned into concrete values here, so ops stay pure.
   Seed 0 always renders the default look, and every result is fitted to one size
-  (`ops.OUTPUT_FILL`), so framed and plain styles match.
+  (`ops.OUTPUT_FILL`), so framed and plain styles match. An `Accessory` (one of the theme's
+  drawings, in a corner or over the icon) replaces a style's own decorative steps.
 - `themes.py`: loads `themes/<id>/theme.json` and its PNG assets, resolving recipes listed
   by id from the shared `themes/_library/recipes.json`.
 - `families.py`: the kinds of recipe (recolor, tile, sticker, tint...). Themes keep two of a
@@ -112,8 +113,8 @@ load and are tested on any OS.
   files inside the shared folders, only the icon, only Iconbloom's icons or the recorded
   original) before touching anything. It works in the requesting user's data folder, which
   matters when an administrator's password elevates a standard account.
-- `choices.py`, `settings.py`: which style each app got (powers **Reapply my icons**) and
-  which own image it uses, and the user's preferences.
+- `choices.py`, `settings.py`: which style each app got (powers **Reapply my icons**), with
+  its accessory, and which own image it uses, and the user's preferences.
 - `updates.py`: the update check and the checksum-verified download.
 - `cli.py`, `main.py`: entry points. They exit 3 when items were skipped; the uninstaller
   keeps the backups unless `--revert-all` exits 0.
@@ -129,7 +130,7 @@ slow step runs on `JobRunner`'s thread pool, so the window never freezes.
   columns and the picker takes the rest, so there's no divider to drag.
 - `shortcut_list.py`: the left panel: search, place tabs, tiles and selection.
 - `style_picker.py`: the right panel: previews, the hover comparison, the multi-select strip
-  and the action buttons.
+  and the action buttons. `accessory_bar.py` is its row of accessories.
 - `taskbar_page.py`: the Taskbar page: a live picture of the taskbar, the theme's looks and
   the layout switches. Controls only redraw the picture; Apply and Revert go through
   `TaskbarService`.
@@ -138,7 +139,7 @@ slow step runs on `JobRunner`'s thread pool, so the window never freezes.
 - `update_flow.py`, `notice.py`: the update banner and the banner widget itself.
 - `shared_notice.py`: the keeper's corner notice for reset shortcuts every user shares.
 - `jobs.py`, `controls.py`, `widgets.py`: background jobs, shared helpers, and the painted
-  tiles, cards and popup.
+  tiles, cards and popup, plus `FlowLayout`, which wraps rows of buttons.
 - `palette.py`: every UI color by name, light and dark. `style.qss` is a template that
   uses those names, so switching modes is one restyle.
 

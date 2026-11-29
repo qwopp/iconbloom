@@ -2,8 +2,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from app.choices import Choice, ChoiceStore
-from engine.recipes import RENDER_VERSION
+from app.choices import NO_ACCESSORY, Choice, ChoiceStore
+from engine.recipes import FACE_PLACE, RENDER_VERSION, Accessory
 from platform_win.shortcuts import slug_of
 
 
@@ -137,3 +137,38 @@ def test_rename_moves_everything_kept_for_an_app(tmp_path: Path) -> None:
     assert reloaded.drawn_with("new") == RENDER_VERSION
     assert reloaded.key_for_slug(slug_of("old")) is None
     assert reloaded.key_for_slug(slug_of("new")) == "new"
+
+
+def test_accessory_tags_differ_per_look() -> None:
+    tags = {
+        Choice("t", "r").file_tag,
+        Choice("t", "r", accessory=NO_ACCESSORY).file_tag,
+        Choice("t", "r", accessory="bow").file_tag,
+        Choice("t", "r", accessory="bow", place="bottom-left").file_tag,
+        Choice("t", "r", accessory="star").file_tag,
+        Choice("t", "r", accessory="face", place=FACE_PLACE).file_tag,
+        Choice("t", "r", seed=2, accessory="bow").file_tag,
+    }
+    assert len(tags) == 7
+    assert Choice("t", "r", accessory="bow", place="bottom-left").file_tag == "t-r-abow_bl"
+
+
+def test_decorations_follow_the_accessory() -> None:
+    assert Choice("t", "r").decorations is None
+    assert Choice("t", "r", accessory=NO_ACCESSORY).decorations == ()
+    assert Choice("t", "r", accessory="bow", place="top-left").decorations == (
+        Accessory("bow", "top-left"),
+    )
+
+
+def test_accessories_round_trip_and_defaults_stay_out_of_the_file(tmp_path: Path) -> None:
+    path = tmp_path / "choices.json"
+    store = ChoiceStore(path)
+    worn = Choice("kawaii_pink", "tile_bow", accessory="heart", place="bottom-left")
+    store.set("worn", worn)
+    store.set("plain", Choice("kawaii_pink", "tile_bow"))
+    assert ChoiceStore(path).get("worn") == worn
+    saved = json.loads(path.read_text(encoding="utf-8"))["choices"]
+    # So a file from someone who never picked an accessory still loads in older versions.
+    assert set(saved["plain"]) == {"theme", "recipe", "seed", "custom_image"}
+    assert saved["worn"]["accessory"] == "heart"

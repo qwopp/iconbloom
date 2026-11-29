@@ -56,9 +56,10 @@ class Styles:
             raise ValueError(f"rendering {choice.file_tag} needs the original icon")
         theme = self.theme(choice.theme)
         recipe = theme.recipe(choice.recipe)
+        seed, decorations = choice.seed, choice.decorations
         return (
-            render(recipe, prepared, theme, seed=choice.seed),
-            render(recipe, prepared, theme, seed=choice.seed, simplified=True),
+            render(recipe, prepared, theme, seed=seed, decorations=decorations),
+            render(recipe, prepared, theme, seed=seed, decorations=decorations, simplified=True),
         )
 
     def custom_source(self, image_name: str) -> Image.Image:

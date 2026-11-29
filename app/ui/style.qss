@@ -181,6 +181,25 @@ QPushButton#tab:checked {
     color: @text;
 }
 
+QToolButton#chip {
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 2px 6px;
+    font-weight: 600;
+    color: @muted;
+}
+
+QToolButton#chip:hover {
+    background: @hover;
+}
+
+QToolButton#chip:checked {
+    background: @selected;
+    border-color: @preview_hover_border;
+    color: @text;
+}
+
 QToolButton#more {
     background: @card;
     border: 2px solid @border;

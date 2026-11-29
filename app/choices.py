@@ -11,13 +11,22 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from engine.recipes import RENDER_VERSION
+from engine.recipes import FACE_PLACE, RENDER_VERSION, Accessory
 from platform_win.fileio import write_json
 from platform_win.shortcuts import slug_of
 
 log = logging.getLogger(__name__)
 
 CHOICES_VERSION = 1
+NO_ACCESSORY = "none"
+DEFAULT_PLACE = "top-right"
+_PLACE_CODES = {
+    "top-left": "tl",
+    "top-right": "tr",
+    "bottom-left": "bl",
+    "bottom-right": "br",
+    FACE_PLACE: "face",
+}
 CUSTOM_RECIPE = "custom"
 
 
@@ -29,6 +38,10 @@ class Choice:
     # The user's own image, a file name under AppPaths.custom_images, styled in place
     # of the app's icon. With the "custom" recipe it's used exactly as it is.
     custom_image: str | None = None
+    # The decoration worn instead of the style's own: a drawing's name, NO_ACCESSORY
+    # for none, or None to keep the style's own. ``place`` is where it sits.
+    accessory: str | None = None
+    place: str = DEFAULT_PLACE
 
     @classmethod
     def custom(cls, image_name: str) -> "Choice":
@@ -46,10 +59,24 @@ class Choice:
         return self.recipe == CUSTOM_RECIPE
 
     @property
+    def decorations(self) -> tuple[Accessory, ...] | None:
+        """What ``render`` draws in place of the style's own decoration; None keeps it."""
+        if self.accessory is None:
+            return None
+        if self.accessory == NO_ACCESSORY:
+            return ()
+        return (Accessory(self.accessory, self.place),)
+
+    @property
     def file_tag(self) -> str:
         """Part of the generated .ico name; differs whenever the picture would."""
         # "-" never appears in an id (a-z, 0-9 and _ only), so no two looks share a tag.
         style = f"{self.theme}-{self.recipe}" + (f"-s{self.seed}" if self.seed else "")
+        if self.accessory == NO_ACCESSORY:
+            style += f"-a{NO_ACCESSORY}"
+        elif self.accessory is not None:
+            # Short codes: a corner's name has a "-" in it.
+            style += f"-a{self.accessory}_{_PLACE_CODES.get(self.place, self.place)}"
         if self.custom_image is None:
             return style
         image = f"{CUSTOM_RECIPE}-{Path(self.custom_image).stem}"
@@ -167,9 +194,20 @@ class ChoiceStore:
         self._by_slug = None
         payload = {
             "version": CHOICES_VERSION,
-            "choices": {k: asdict(v) for k, v in self._choices.items()},
+            "choices": {k: _stored(v) for k, v in self._choices.items()},
             "skipped": sorted(self._skipped),
             "images": self._images,
             "drawn": {k: v for k, v in self._drawn.items() if k in self._choices},
         }
         write_json(self._path, payload)
+
+
+def _stored(choice: Choice) -> dict[str, object]:
+    """A choice as saved, leaving out accessory fields at their defaults so a file from
+    someone who never picks one still loads in versions from before accessories."""
+    stored = asdict(choice)
+    if choice.accessory is None:
+        del stored["accessory"]
+    if choice.place == DEFAULT_PLACE:
+        del stored["place"]
+    return stored
