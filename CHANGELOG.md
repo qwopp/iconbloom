@@ -46,6 +46,8 @@ All notable changes to Iconbloom are documented here. The format follows
   always a whole number of icons wide (two to four as the window grows) and can't be
   closed off; the styles fill the rest with as many previews per row as fit. The window
   now fits a small laptop screen, with the place tabs wrapping when there's no room.
+- The third palette color in a theme is called `accent2` (it was `peach`, though few themes
+  made it peach). Themes that say `peach` still work.
 - The test suite runs in parallel (about three times faster), drops tests that repeated
   others, and CI keeps overall coverage at 90% or more.
 - Golden images pin themes other than the default on three sample icons instead of five,

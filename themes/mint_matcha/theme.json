@@ -6,7 +6,7 @@
     "deep": "#4FA678",
     "ink": "#3C7A5A",
     "accent": "#F5B5CC",
-    "peach": "#F2D47A",
+    "accent2": "#F2D47A",
     "cream": "#FBF8EE"
   },
   "decor": {
@@ -60,7 +60,7 @@
     {"use": "soft_tint", "label": "Soft tint"},
     {"use": "pink_sticker", "label": "Mint sticker"},
     {"id": "accent_recolor_matcha", "label": "Latte recolor + flower", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["peach", "main", "light"], ["peach", "accent", "main"]]},
+     "ops": [{"op": "recolor", "stops": [["accent2", "main", "light"], ["accent2", "accent", "main"]]},
              {"op": "badge", "asset": ["flower", "heart"], "corner": "bottom-right", "scale": 0.36, "rotation": -10}]},
     {"id": "mono_matcha", "label": "Cloud tile", "family": "mono",
      "ops": [{"op": "mono", "color": "#FFFFFF"},

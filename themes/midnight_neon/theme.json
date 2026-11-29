@@ -6,7 +6,7 @@
     "deep": "#38E1FF",
     "ink": "#2A1F5C",
     "accent": "#A47CFF",
-    "peach": "#FFE66B",
+    "accent2": "#FFE66B",
     "cream": "#161936"
   },
   "decor": {
@@ -45,7 +45,7 @@
     {"use": "mono_rose", "label": "Mono cyan on night"},
     {"use": "bubble_pink", "label": "Bubble tile, neon"},
     {"id": "neon_recolor", "label": "Cyan recolor", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["deep", "accent", "main"], ["deep", "main", "peach"]]},
+     "ops": [{"op": "recolor", "stops": [["deep", "accent", "main"], ["deep", "main", "accent2"]]},
              {"op": "sticker_outline", "thickness": 10, "color": "deep"}]},
     {"use": "sticker_face", "label": "Sticker + blush"},
     {"id": "dot_tile", "label": "Neon dot tile", "family": "pattern",
@@ -61,7 +61,7 @@
     {"use": "soft_tint", "label": "Soft tint"},
     {"use": "pink_sticker", "label": "Neon sticker"},
     {"id": "accent_recolor_neon", "label": "Electric recolor + heart", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["peach", "main", "deep"], ["peach", "deep", "accent"]]},
+     "ops": [{"op": "recolor", "stops": [["accent2", "main", "deep"], ["accent2", "deep", "accent"]]},
              {"op": "badge", "asset": ["heart", "star"], "corner": "bottom-right", "scale": 0.36, "rotation": -10}]},
     {"id": "mono_neon", "label": "Synthwave tile", "family": "mono",
      "ops": [{"op": "mono", "color": "#FFFFFF"},
