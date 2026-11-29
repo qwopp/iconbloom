@@ -39,20 +39,21 @@ def test_scan_reads_real_links(tmp_path: Path, shell_io: ShellLinkIO) -> None:
 
 
 def test_link_to_a_shell_item_reads_its_shell_name(tmp_path: Path, shell_io: ShellLinkIO) -> None:
-    # What Windows' own "File Explorer" shortcut is: a link to a shell item, not a file.
+    # Like Windows' own "File Explorer" shortcut: a link to a shell item, not a file.
+    # This PC stands in for it, since every Windows (Server too) has one.
     from win32com.shell import shell
 
-    explorer = "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}"
-    path = tmp_path / "File Explorer.lnk"
+    this_pc = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"
+    path = tmp_path / "This PC.lnk"
     link, persist = new_link()
     com_link: Any = link  # pywin32's stubs misspell SetIDList
-    pidl, _ = shell.SHParseDisplayName(explorer, 0)
+    pidl, _ = shell.SHParseDisplayName(this_pc, 0)
     com_link.SetIDList(pidl)
     persist.Save(str(path), True)
 
     info = shell_io.read(path)
     assert info.target == ""
-    assert info.shell_target.casefold() == explorer.casefold()
+    assert info.shell_target.casefold() == this_pc.casefold()
 
 
 def test_known_desktop_folder_resolves() -> None:
