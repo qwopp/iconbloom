@@ -14,7 +14,7 @@ from PIL import Image, ImageOps
 from app.choices import Choice
 from engine import ops
 from engine.ico import build_ico
-from engine.recipes import RENDER_VERSION, render
+from engine.recipes import RENDER_VERSION, parse_hex, render
 from engine.themes import THEMES_DIR, Theme, list_themes, load_theme, theme_name
 from platform_win.fileio import atomic_write
 from platform_win.paths import AppPaths
@@ -54,13 +54,18 @@ class Styles:
                 return own, own
         if prepared is None:
             raise ValueError(f"rendering {choice.file_tag} needs the original icon")
-        theme = self.theme(choice.theme)
+        theme = self.theme_for(choice)
         recipe = theme.recipe(choice.recipe)
         seed, decorations = choice.seed, choice.decorations
         return (
             render(recipe, prepared, theme, seed=seed, decorations=decorations),
             render(recipe, prepared, theme, seed=seed, decorations=decorations, simplified=True),
         )
+
+    def theme_for(self, choice: Choice) -> Theme:
+        """The choice's theme, in its color if it has one."""
+        theme = self.theme(choice.theme)
+        return theme if choice.color is None else theme.in_color(parse_hex(choice.color))
 
     def custom_source(self, image_name: str) -> Image.Image:
         """The user's stored image, prepared like an app's icon so any style applies."""

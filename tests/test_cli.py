@@ -157,3 +157,13 @@ def test_apply_with_an_accessory(env: FakeDesktop, capsys: pytest.CaptureFixture
     capsys.readouterr()
     assert _run(env, "apply", "Paint", "--recipe", "pastel_recolor", "--accessory", "crown") != 0
     assert "no drawing 'crown'" in capsys.readouterr().err
+
+
+def test_apply_in_a_color(env: FakeDesktop, capsys: pytest.CaptureFixture[str]) -> None:
+    env.make("Paint")
+    assert _run(env, "apply", "Paint", "--recipe", "pastel_recolor", "--color", "#4f8fe0") == 0
+    ((_, choice),) = env.service().choices.items()
+    assert choice.color == "#4F8FE0"
+    capsys.readouterr()
+    assert _run(env, "apply", "Paint", "--recipe", "pastel_recolor", "--color", "blue") != 0
+    assert "not a #RRGGBB color" in capsys.readouterr().err

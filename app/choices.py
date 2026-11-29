@@ -42,6 +42,8 @@ class Choice:
     # for none, or None to keep the style's own. ``place`` is where it sits.
     accessory: str | None = None
     place: str = DEFAULT_PLACE
+    # "#RRGGBB" to draw the theme in shades of that color; None for the theme's own.
+    color: str | None = None
 
     @classmethod
     def custom(cls, image_name: str) -> "Choice":
@@ -77,6 +79,8 @@ class Choice:
         elif self.accessory is not None:
             # Short codes: a corner's name has a "-" in it.
             style += f"-a{self.accessory}_{_PLACE_CODES.get(self.place, self.place)}"
+        if self.color is not None:
+            style += f"-c{self.color.removeprefix('#').lower()}"
         if self.custom_image is None:
             return style
         image = f"{CUSTOM_RECIPE}-{Path(self.custom_image).stem}"
@@ -203,11 +207,13 @@ class ChoiceStore:
 
 
 def _stored(choice: Choice) -> dict[str, object]:
-    """A choice as saved, leaving out accessory fields at their defaults so a file from
-    someone who never picks one still loads in versions from before accessories."""
+    """A choice as saved, leaving out accessory and color fields at their defaults, so a
+    file from someone who never picks one still loads in versions from before them."""
     stored = asdict(choice)
     if choice.accessory is None:
         del stored["accessory"]
     if choice.place == DEFAULT_PLACE:
         del stored["place"]
+    if choice.color is None:
+        del stored["color"]
     return stored

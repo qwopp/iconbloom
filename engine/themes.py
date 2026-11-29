@@ -5,9 +5,10 @@ Adding a theme means adding a folder; no code changes. Recipes shared by
 several themes live once in ``_library/recipes.json`` and are listed by id.
 """
 
+import colorsys
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
@@ -41,6 +42,15 @@ class Theme:
             if recipe.id == recipe_id:
                 return recipe
         raise KeyError(f"theme '{self.id}' has no recipe '{recipe_id}'")
+
+    def in_color(self, main: ops.RGB) -> "Theme":
+        """This theme in shades of ``main``: its own ``main`` becomes exactly that, and
+        every other palette color takes its hue while keeping how light it was, so a
+        dark theme stays dark. Colors a recipe writes as #RRGGBB, and the drawings, keep
+        the theme's own colors."""
+        old = self.palette["main"]
+        palette = {name: _toward(color, old, main) for name, color in self.palette.items()}
+        return replace(self, palette=palette)
 
 
 def list_themes(themes_dir: Path = THEMES_DIR) -> list[str]:
@@ -205,3 +215,19 @@ def _assets(folder: Path, raw: Json) -> dict[str, Image.Image]:
         except OSError as exc:  # a folder, a damaged PNG, no permission...
             raise ThemeError(f"asset '{key}': {filename} can't be read ({exc})") from exc
     return assets
+
+
+def _toward(color: ops.RGB, old_main: ops.RGB, new_main: ops.RGB) -> ops.RGB:
+    """``color`` as the shade of ``new_main`` it was of ``old_main``."""
+    h, light, sat = colorsys.rgb_to_hls(*(c / 255 for c in color))
+    _, old_light, old_sat = colorsys.rgb_to_hls(*(c / 255 for c in old_main))
+    new_hue, new_light, new_sat = colorsys.rgb_to_hls(*(c / 255 for c in new_main))
+    del h  # every color takes the new hue
+    # Lightness maps old main to new main and keeps black and white where they were.
+    if light <= old_light:
+        light = light * new_light / old_light if old_light else new_light
+    else:
+        light = new_light + (light - old_light) * (1 - new_light) / (1 - old_light)
+    sat = min(sat * new_sat / old_sat, 1.0) if old_sat else new_sat
+    r, g, b = colorsys.hls_to_rgb(new_hue, light, sat)
+    return (round(r * 255), round(g * 255), round(b * 255))

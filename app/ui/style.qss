@@ -88,6 +88,24 @@ QPushButton[role="secondary"]:hover {
     border-color: @hover_border;
 }
 
+/* The picker's Color button: a secondary button that opens a menu. */
+QToolButton#colorButton {
+    background: @card;
+    border: 2px solid @border;
+    border-radius: 14px;
+    padding: 7px 14px;
+    font-weight: 700;
+}
+
+QToolButton#colorButton:hover {
+    background: @hover;
+    border-color: @hover_border;
+}
+
+QToolButton#colorButton::menu-indicator {
+    image: none;
+}
+
 QPushButton[role="danger"] {
     background: @card;
     border-color: @danger_border;

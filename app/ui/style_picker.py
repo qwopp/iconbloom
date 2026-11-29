@@ -22,12 +22,13 @@ from app.changes import REVERTIBLE
 from app.choices import Choice
 from app.service import IconService
 from app.ui.accessory_bar import AccessoryBar
+from app.ui.color_button import ColorButton
 from app.ui.controls import count, make_button
 from app.ui.jobs import JobRunner
 from app.ui.widgets import PreviewCard, SizePopup, pixmap_at, to_qimage
 from engine import analyze, ops
 from engine.families import OWN_ROW
-from engine.recipes import render
+from engine.recipes import parse_hex, render
 from engine.themes import Theme
 from platform_win.shortcuts import ItemKind, Place, ShortcutGroup
 
@@ -103,7 +104,7 @@ class StylePicker(QWidget):
         layout.setSpacing(10)
         layout.addLayout(self._build_header())
         self.accessories = AccessoryBar(theme)
-        self.accessories.changed.connect(self._on_accessory_changed)
+        self.accessories.changed.connect(self._on_look_changed)
         layout.addWidget(self.accessories)
         layout.addWidget(self._build_cards(), 1)
         layout.addWidget(self._build_selection_strip())
@@ -128,6 +129,9 @@ class StylePicker(QWidget):
         )
         text, tip = OWN_IMAGE
         self.own_image_button = make_button(text, "secondary", tip)
+        self.color_button = ColorButton(self._theme)
+        self.color_button.changed.connect(self._on_look_changed)
+        header.addWidget(self.color_button)
         header.addWidget(self.shuffle_button)
         header.addWidget(self.own_image_button)
         return header
@@ -235,6 +239,7 @@ class StylePicker(QWidget):
     def set_theme(self, theme: Theme) -> None:
         self._theme = theme
         self.accessories.set_theme(theme)
+        self.color_button.set_theme(theme)
         if self._target is not None:
             self.show_group(self._target)
 
@@ -242,6 +247,7 @@ class StylePicker(QWidget):
         """A different icon was picked: back to the default look."""
         self._seed = 0
         self.accessories.reset()
+        self.color_button.reset()
         self._clear_cards()
 
     def show_message(self, text: str) -> None:
@@ -267,7 +273,8 @@ class StylePicker(QWidget):
         upscaled = self._previews.upscaled if self._previews is not None else False
         self._set_detail(target, upscaled=upscaled)
 
-    def _on_accessory_changed(self) -> None:
+    def _on_look_changed(self) -> None:
+        """The accessory or the color changed: redraw every style with it."""
         if self._target is not None:
             self.show_group(self._target)
 
@@ -302,6 +309,8 @@ class StylePicker(QWidget):
     def _render_previews(self, target: ShortcutGroup) -> None:
         theme, seed, service, image = self._theme, self._seed, self._service, self._image
         accessory, place = self.accessories.accessory, self.accessories.place
+        color = self.color_button.color
+        drawn = theme if color is None else theme.in_color(parse_hex(color))
         # Shuffle and theme switches keep the same original; skip re-extracting it.
         cached = (
             self._previews if self._previews and self._previews.group_key == target.key else None
@@ -323,8 +332,8 @@ class StylePicker(QWidget):
                 ]
             )
             for recipe in analyze.order_recipes(theme.recipes, source):
-                choice = Choice(theme.id, recipe.id, seed, image, accessory, place)
-                picture = render(recipe, source, theme, seed=seed, decorations=choice.decorations)
+                choice = Choice(theme.id, recipe.id, seed, image, accessory, place, color)
+                picture = render(recipe, source, drawn, seed=seed, decorations=choice.decorations)
                 own_row = recipe.family in OWN_ROW
                 previews.append(Preview(recipe.label, choice, to_qimage(picture), own_row=own_row))
             shown = to_qimage(ops.fit_output(icon))  # the same size as the styles
@@ -481,7 +490,7 @@ class StylePicker(QWidget):
                         image, _ = service.styles.render(choice)
                     else:
                         icon, _ = ops.prepare(service.original_icon(target).image)
-                        theme = service.styles.theme(choice.theme)
+                        theme = service.styles.theme_for(choice)
                         recipe = theme.recipe(choice.recipe)
                         image = render(
                             recipe, icon, theme, seed=choice.seed, decorations=choice.decorations

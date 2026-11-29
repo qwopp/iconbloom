@@ -26,7 +26,8 @@ future macOS port.
   (`ops.OUTPUT_FILL`), so framed and plain styles match. An `Accessory` (one of the theme's
   drawings, in a corner or over the icon) replaces a style's own decorative steps.
 - `themes.py`: loads `themes/<id>/theme.json` and its PNG assets, resolving recipes listed
-  by id from the shared `themes/_library/recipes.json`.
+  by id from the shared `themes/_library/recipes.json`. `Theme.in_color` redraws a palette in
+  shades of one color, each keeping its lightness.
 - `families.py`: the kinds of recipe (recolor, tile, sticker, tint...). Themes keep two of a
   kind apart, and color-flattening ones move last for colorful icons.
 - `analyze.py`: colorfulness (Hasler-Suesstrunk) for recipe order, and dominant hue for
@@ -114,7 +115,7 @@ load and are tested on any OS.
   original) before touching anything. It works in the requesting user's data folder, which
   matters when an administrator's password elevates a standard account.
 - `choices.py`, `settings.py`: which style each app got (powers **Reapply my icons**), with
-  its accessory, and which own image it uses, and the user's preferences.
+  its accessory and color, and which own image it uses, and the user's preferences.
 - `updates.py`: the update check and the checksum-verified download.
 - `cli.py`, `main.py`: entry points. They exit 3 when items were skipped; the uninstaller
   keeps the backups unless `--revert-all` exits 0.
@@ -130,7 +131,8 @@ slow step runs on `JobRunner`'s thread pool, so the window never freezes.
   columns and the picker takes the rest, so there's no divider to drag.
 - `shortcut_list.py`: the left panel: search, place tabs, tiles and selection.
 - `style_picker.py`: the right panel: previews, the hover comparison, the multi-select strip
-  and the action buttons. `accessory_bar.py` is its row of accessories.
+  and the action buttons. `accessory_bar.py` is its row of accessories and `color_button.py`
+  its Color button.
 - `taskbar_page.py`: the Taskbar page: a live picture of the taskbar, the theme's looks and
   the layout switches. Controls only redraw the picture; Apply and Revert go through
   `TaskbarService`.
