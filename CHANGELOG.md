@@ -15,6 +15,7 @@ All notable changes to Iconbloom are documented here. The format follows
 - Color: draw every style in shades of one color, from a few presets or any color you pick.
   Each shade keeps how light it was, so a dark theme stays dark. The command line takes
   `--color`.
+- Ocean Breeze theme: sea blues, teal and sand, with waves, shells and suns.
 
 ### Fixed
 
