@@ -119,6 +119,7 @@ OPS: Mapping[str, OpDef] = {
             "outline": Param("color"),
             "pattern": Param("choice", choices=ops.PATTERNS),
             "pattern_color": Param("color", "#FFFFFF"),
+            "rim": Param("bool", True),
         },
     ),
     "remove_background": OpDef(ops.remove_background, {}),

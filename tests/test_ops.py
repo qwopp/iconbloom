@@ -445,30 +445,36 @@ def _glyph(color: tuple[int, int, int]) -> Image.Image:
     return img
 
 
+def _rim_pixels(icon: tuple[int, int, int], fill: tuple[int, int, int]) -> np.ndarray:
+    """The colors the rim added: what differs from the same tile drawn without one."""
+
+    def drawn(rim: bool) -> np.ndarray:
+        return np.asarray(ops.tile(_glyph(icon), fill=[fill], shadow=False, rim=rim), np.int16)
+
+    out = drawn(rim=True)
+    changed = np.abs(out - drawn(rim=False)).sum(axis=-1) > 30
+    return out[changed][:, :3]
+
+
 @pytest.mark.parametrize(
-    ("icon", "fill", "rim"),
-    [
-        ((40, 40, 40), (43, 43, 50), "white"),  # a black icon on a dark tile
-        ((250, 250, 250), (240, 240, 244), "dark"),  # white on near-white
-        ((255, 255, 255), (255, 158, 196), None),  # white on pastel pink stands out
-        ((30, 30, 30), (255, 247, 240), None),  # black on cream stands out
-    ],
+    ("icon", "fill"),
+    [((255, 255, 255), (255, 158, 196)), ((30, 30, 30), (255, 247, 240))],
+    ids=["white on pastel pink", "black on cream"],
 )
-def test_tile_rims_an_icon_only_where_it_would_blend_in(
-    icon: tuple[int, int, int],
-    fill: tuple[int, int, int],
-    rim: str | None,
-    monkeypatch: pytest.MonkeyPatch,
+def test_an_icon_that_stands_out_gets_no_rim(
+    icon: tuple[int, int, int], fill: tuple[int, int, int]
 ) -> None:
-    out = np.asarray(ops.tile(_glyph(icon), fill=[fill], shadow=False), dtype=np.int16)
-    monkeypatch.setattr(ops, "_BLEND_DISTANCE", 0.0)  # rims off
-    bare = np.asarray(ops.tile(_glyph(icon), fill=[fill], shadow=False), dtype=np.int16)
-    changed = np.abs(out - bare).sum(axis=-1) > 30
-    if rim is None:
-        assert not changed.any()
-        return
-    color = np.median(out[changed][:, :3], axis=0)
-    if rim == "white":
-        assert (color > 240).all()
-    else:
-        assert color.sum() < sum(fill) - 150
+    assert _rim_pixels(icon, fill).size == 0
+
+
+def test_a_dark_icon_on_a_dark_tile_gets_a_white_rim() -> None:
+    rim = _rim_pixels((40, 40, 40), (43, 43, 50))
+    assert rim.size
+    assert (np.median(rim, axis=0) > 240).all()
+
+
+def test_a_light_icon_on_a_light_tile_gets_a_darker_rim() -> None:
+    fill = (240, 240, 244)
+    rim = _rim_pixels((250, 250, 250), fill)
+    assert rim.size
+    assert np.median(rim, axis=0).sum() < sum(fill) - 150
