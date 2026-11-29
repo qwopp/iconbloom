@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from app.changes import Status
 from app.service import IconService
+from app.ui.controls import make_toggle
 from app.ui.jobs import JobRunner
 from app.ui.widgets import (
     KEY_ROLE,
@@ -150,10 +151,7 @@ class ShortcutList(QWidget):
         tabs.setExclusive(True)
         self.place_buttons: dict[Place | None, QPushButton] = {}
         for place in (None, *Place):
-            button = QPushButton(str(place) if place else "All")
-            button.setObjectName("tab")
-            button.setCheckable(True)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button = make_toggle(QPushButton, str(place) if place else "All", "tab")
             button.setChecked(place is None)
             tabs.addButton(button)
             self.place_buttons[place] = button

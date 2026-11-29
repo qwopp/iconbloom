@@ -45,7 +45,7 @@ class ColorButton(QToolButton):
     def __init__(self, theme: Theme, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.color: str | None = None
-        self._theme = theme
+        self._theme_main = to_hex(theme.palette["main"])
         self.setObjectName("colorButton")
         self.setText("Color")
         self.setToolTip("Draw every style in shades of one color")
@@ -68,22 +68,24 @@ class ColorButton(QToolButton):
         self._show()
 
     def set_theme(self, theme: Theme) -> None:
-        self._theme = theme
+        self._theme_main = to_hex(theme.palette["main"])
         self._show()
 
     def pick(self, color: str | None, *, emit: bool = True) -> None:
         """Pick as the user would; without ``emit``, quietly (for a new icon)."""
-        self.color = None if color is None else normal_hex(color)
+        color = None if color is None else normal_hex(color)
+        unchanged = color == self.color
+        self.color = color
         self._show()
-        if emit:
+        if emit and not unchanged:  # picking the current color redraws nothing
             self.changed.emit()
 
     def choose_any(self) -> None:
-        start = QColor(self.color or to_hex(self._theme.palette["main"]))
+        start = QColor(self.color or self._theme_main)
         chosen = QColorDialog.getColor(start, self.window(), "Draw the styles in…")
         if chosen.isValid():
             self.pick(chosen.name())
 
     def _show(self) -> None:
-        self.setIcon(swatch(self.color or to_hex(self._theme.palette["main"])))
+        self.setIcon(swatch(self.color or self._theme_main))
         self.setText("Color" if self.color is None else PRESETS.get(self.color, self.color))

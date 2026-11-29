@@ -1,11 +1,12 @@
 """The row of accessories above the previews: what decoration every style wears."""
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSize, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QToolButton, QWidget
 
+from app.ui.controls import make_toggle
 from app.ui.widgets import FlowLayout, pixmap_at, to_qimage
-from engine.recipes import CORNERS, NO_ACCESSORY, Accessory
+from engine.recipes import CORNERS, FACE_ASSET, NO_ACCESSORY
 from engine.themes import Theme
 
 CHIP_ICON = 22
@@ -15,18 +16,10 @@ ARROWS = {  # one per engine corner
     "bottom-left": ("↙", "Bottom left"),
     "bottom-right": ("↘", "Bottom right"),
 }
-# Items before the theme's drawings: the title, "Style's own" and "None".
-_FIXED_ITEMS = 3
 
 
 def chip(text: str, tip: str) -> QToolButton:
-    button = QToolButton()
-    button.setObjectName("chip")
-    button.setText(text)
-    button.setToolTip(tip)
-    button.setCheckable(True)
-    button.setCursor(Qt.CursorShape.PointingHandCursor)
-    return button
+    return make_toggle(QToolButton, text, "chip", tip)
 
 
 class AccessoryBar(QWidget):
@@ -44,7 +37,7 @@ class AccessoryBar(QWidget):
         self.corner = CORNERS[0]
         self._layout = FlowLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
-        self._drawings = QButtonGroup(self)  # one checked at a time
+        self._picks = QButtonGroup(self)  # one checked at a time
         corners = QButtonGroup(self)
         self.chips: dict[str | None, QToolButton] = {}
 
@@ -76,35 +69,36 @@ class AccessoryBar(QWidget):
         """Offer this theme's drawings, keeping the pick if the theme has it too."""
         for name in [n for n in self.chips if n not in (None, NO_ACCESSORY)]:
             button = self.chips.pop(name)
-            self._drawings.removeButton(button)
+            self._picks.removeButton(button)
             self._layout.removeWidget(button)
             button.deleteLater()
-        for index, name in enumerate(theme.assets, start=_FIXED_ITEMS):
+        for name in theme.assets:
             button = chip("", name.capitalize())
             button.setIcon(QIcon(pixmap_at(to_qimage(theme.assets[name]), CHIP_ICON, 1.0)))
             button.setIconSize(QSize(CHIP_ICON, CHIP_ICON))
-            self._add_chip(name, button, index)
+            self._add_chip(name, button)
         if self.accessory not in self.chips:
             self.accessory = None
         self._show_pick()
 
     def pick(self, accessory: str | None, corner: str | None = None, *, emit: bool = True) -> None:
         """Pick as the user would by clicking; without ``emit``, quietly (for a new icon)."""
-        self.accessory = accessory
-        self.corner = corner or self.corner
+        corner = corner or self.corner
+        unchanged = (accessory, corner) == (self.accessory, self.corner)
+        self.accessory, self.corner = accessory, corner
         self._show_pick()
-        if emit:
+        if emit and not unchanged:  # clicking the current pick redraws nothing
             self.changed.emit()
 
-    def _add_chip(self, key: str | None, button: QToolButton, index: int | None = None) -> None:
+    def _add_chip(self, key: str | None, button: QToolButton) -> None:
         button.clicked.connect(lambda _=False: self.pick(key))
-        self._drawings.addButton(button)
-        self._layout.insert_widget(self._layout.count() if index is None else index, button)
+        self._picks.addButton(button)
+        # After the title and the chips so far, so drawings land before the corners.
+        self._layout.insert_widget(len(self.chips) + 1, button)
         self.chips[key] = button
 
     def _show_pick(self) -> None:
         self.chips[self.accessory].setChecked(True)
         self.corner_buttons[self.corner].setChecked(True)
         # Corners only mean something for a drawing that sits in one.
-        worn = self.accessory not in (None, NO_ACCESSORY)
-        self.corner_group.setVisible(worn and Accessory(str(self.accessory)).in_corner)
+        self.corner_group.setVisible(self.accessory not in (None, NO_ACCESSORY, FACE_ASSET))

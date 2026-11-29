@@ -25,7 +25,7 @@ from app.ui.accessory_bar import AccessoryBar
 from app.ui.color_button import ColorButton
 from app.ui.controls import count, make_button
 from app.ui.jobs import JobRunner
-from app.ui.widgets import PreviewCard, SizePopup, pixmap_at, to_qimage
+from app.ui.widgets import PreviewCard, SizePopup, clear_layout, pixmap_at, to_qimage
 from engine import analyze, ops
 from engine.families import OWN_ROW
 from engine.recipes import CORNERS
@@ -282,13 +282,17 @@ class StylePicker(QWidget):
 
     def _on_look_changed(self) -> None:
         """The accessory or the color changed: redraw every style with it."""
-        if self._target is not None:
-            self.show_group(self._target)
+        self._redraw()
 
     def shuffle(self) -> None:
+        self._seed += 1
+        self._redraw()
+
+    def _redraw(self) -> None:
+        # The current cards stay up (and the picked style stays picked) until the new
+        # ones are drawn, rather than the grid going blank for a moment.
         if self._target is not None:
-            self._seed += 1
-            self.show_group(self._target)
+            self._render_previews(self._target)
 
     def use_custom_image(self, target: ShortcutGroup, image: str | None) -> None:
         """Draw every style of ``target`` from the user's own image (None: the app's icon
@@ -338,7 +342,15 @@ class StylePicker(QWidget):
                 ]
             )
             for recipe in analyze.order_recipes(theme.recipes, source):
-                choice = Choice(theme.id, recipe.id, seed, image, accessory, corner, color)
+                choice = Choice(
+                    theme.id,
+                    recipe.id,
+                    seed,
+                    custom_image=image,
+                    accessory=accessory,
+                    corner=corner,
+                    color=color,
+                )
                 picture = service.styles.picture(choice, source)
                 own_row = recipe.family in OWN_ROW
                 previews.append(Preview(recipe.label, choice, to_qimage(picture), own_row=own_row))
@@ -383,6 +395,8 @@ class StylePicker(QWidget):
             self._place_cards()
 
     def _show_cards(self) -> None:
+        # Redrawn with another accessory, color or shuffle, the same style stays picked.
+        picked = self._chosen.choice.recipe if self._chosen is not None else None
         self._clear_cards()
         if self._previews is None:
             return
@@ -393,7 +407,8 @@ class StylePicker(QWidget):
             card.hovered.connect(self._on_card_hover)
             self._cards.append(card)
         self._place_cards()
-        self.choose(self._cards[0])
+        same = (c for c in self._cards if c.choice.recipe == picked)
+        self.choose(next(same, self._cards[0]))
 
     def _place_cards(self) -> None:
         if self._previews is None:
@@ -465,14 +480,11 @@ class StylePicker(QWidget):
     def _update_strip(self, selected: Sequence[ShortcutGroup]) -> None:
         card = self._chosen
         if len(selected) < 2 or card is None:
+            self._strip_token += 1  # stop drawing into a strip nobody sees
             self.selection_strip.hide()
             return
         self.selection_label.setText(f"“{card.label}” on {count(selected, 'selected icon')}:")
-        while self.selection_icons.count():
-            item = self.selection_icons.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        clear_layout(self.selection_icons)
         slots: dict[str, QLabel] = {}
         for target in selected:
             label = QLabel()

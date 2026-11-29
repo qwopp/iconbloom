@@ -39,6 +39,9 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ### Changed
 
+- Changing the accessory, the color or shuffling keeps your highlighted style and the
+  current previews on screen until the new ones are drawn, and picking what's already
+  picked redraws nothing.
 - The icon list and the styles share the window without a divider to drag. The list is
   always a whole number of icons wide (two to four as the window grows) and can't be
   closed off; the styles fill the rest with as many previews per row as fit. The window

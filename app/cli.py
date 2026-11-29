@@ -46,9 +46,7 @@ def _cmd_scan(args: argparse.Namespace, service: IconService) -> int:
 
 def _cmd_apply(args: argparse.Namespace, service: IconService) -> int:
     target = _find(service, args.name)
-    theme = service.styles.theme(args.theme)
-    theme.recipe(args.recipe)  # fail early on a typo
-    color = None if args.color is None else normal_hex(args.color)  # fails on a typo
+    color = None if args.color is None else normal_hex(args.color)
     choice = Choice(
         args.theme,
         args.recipe,
@@ -57,8 +55,7 @@ def _cmd_apply(args: argparse.Namespace, service: IconService) -> int:
         corner=args.corner,
         color=color,
     )
-    for accessory in choice.decorations or ():
-        accessory.step(theme)  # the same: a drawing this theme doesn't have
+    service.styles.check(choice)  # a typo fails here, before anything changes
     return _report(
         service.apply(target, choice, include_shared=args.include_shared, dry_run=args.dry_run)
     )

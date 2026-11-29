@@ -264,13 +264,14 @@ class IconService:
         return self._earlier_key(target) or target.key
 
     def _earlier_key(self, target: ShortcutGroup) -> str | None:
+        """The key this app was styled under before its key changed, if it was."""
+        if self.choices.get(target.key) is not None or self.choices.is_skipped(target.key):
+            return None  # styled (or skipped) under the key it has now
         return self._moved_from(target) or self._keyed_by_file(target)
 
     def _keyed_by_file(self, target: ShortcutGroup) -> str | None:
         """The key one of this app's shortcuts was styled under when it was known by its
         own file: versions before shell-item keys listed each File Explorer link alone."""
-        if self.choices.get(target.key) is not None or self.choices.is_skipped(target.key):
-            return None
         for shortcut in target.shortcuts:
             key = link_key(shortcut)
             if key != target.key and self.choices.get(key) is not None:
@@ -284,8 +285,6 @@ class IconService:
         its key changes at each update. A shortcut file we styled that now starts a
         program of the same name is still the same app.
         """
-        if self.choices.get(target.key) is not None or self.choices.is_skipped(target.key):
-            return None
         program = key_program(target.key)
         if program is None:
             return None
@@ -538,7 +537,8 @@ class IconService:
 
     @_one_at_a_time
     def revert(self, target: ShortcutGroup, *, dry_run: bool = False) -> ChangeReport:
-        moved_from = self._moved_from(target)  # read before the backup entries go
+        # Read before the backup entries go; an earlier key's choice goes too.
+        moved_from = self._earlier_key(target)
         copies = self._adopt_copies([target], dry_run=dry_run)
         report = self._revert_paths([s.path for s in target.shortcuts], dry_run=dry_run)
         if dry_run:

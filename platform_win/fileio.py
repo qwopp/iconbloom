@@ -6,10 +6,10 @@ import os
 import sys
 import tempfile
 import time
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
-from typing import cast
+from typing import Any, cast, get_type_hints
 
 # About 2 seconds in total before giving up and reporting the error.
 _RETRY_DELAYS = (0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8)
@@ -64,6 +64,21 @@ def json_object(value: object) -> dict[str, object] | None:
 def json_list(value: object) -> list[object] | None:
     """``value`` as a parsed JSON array, or None if it is something else."""
     return cast("list[object]", value) if isinstance(value, list) else None
+
+
+def known_fields(cls: type, raw: Mapping[str, object]) -> dict[str, Any]:
+    """The entries of ``raw`` that are fields of dataclass ``cls`` holding a value of the
+    field's type. A hand-edited or damaged file can hold anything: an unknown key, or one
+    from a newer version, is left out, and so is a value of the wrong type, so the
+    dataclass falls back to its default for it."""
+    hints = get_type_hints(cls)
+    return {k: v for k, v in raw.items() if k in hints and _fits(v, hints[k])}
+
+
+def _fits(value: object, kind: object) -> bool:
+    if isinstance(value, bool) and kind is int:
+        return False  # JSON true is not a number of anything
+    return isinstance(value, kind)  # pyright: ignore[reportArgumentType]
 
 
 def write_json(path: Path, payload: object) -> None:

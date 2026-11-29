@@ -171,11 +171,7 @@ class SizePopup(QFrame):
         self._layout.setSpacing(10)
 
     def show_for(self, original: QImage, styled: QImage, at: QPoint) -> None:
-        while self._layout.count():
-            item = self._layout.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.deleteLater()
+        clear_layout(self._layout)
         ratio = self.devicePixelRatioF()
         for caption, image in (("before", original), ("after", styled)):
             column = QVBoxLayout()
@@ -203,9 +199,10 @@ class PreviewCard(QFrame):
     activated = Signal(object)
     hovered = Signal(object, bool)
 
+    MARGIN = 10
     # Every card is this wide (the picture, the margins and the 2 px border), so a row
     # of them has a known width; a long name wraps instead of widening its column.
-    WIDTH = PREVIEW_PX + 2 * 10 + 2 * 2
+    WIDTH = PREVIEW_PX + 2 * MARGIN + 2 * 2
 
     def __init__(
         self, choice: Choice, label: str, image: QImage, parent: QWidget | None = None
@@ -219,7 +216,7 @@ class PreviewCard(QFrame):
         self.setProperty("selected", False)
         self.setFixedWidth(self.WIDTH)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10, 10, 8)
+        layout.setContentsMargins(self.MARGIN, self.MARGIN, self.MARGIN, 8)
         layout.setSpacing(6)
         picture = QLabel()
         picture.setPixmap(pixmap_at(image, PREVIEW_PX, self.devicePixelRatioF()))
@@ -257,6 +254,15 @@ class PreviewCard(QFrame):
     def leaveEvent(self, event: QEvent) -> None:
         self.hovered.emit(self, False)
         super().leaveEvent(event)
+
+
+def clear_layout(layout: QLayout) -> None:
+    """Take every item out of ``layout`` and delete its widget."""
+    while layout.count():
+        item = layout.takeAt(0)
+        widget = item.widget() if item is not None else None
+        if widget is not None:
+            widget.deleteLater()
 
 
 class FlowLayout(QLayout):

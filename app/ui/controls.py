@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable, Sized
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMessageBox, QPushButton, QWidget
+from PySide6.QtWidgets import QAbstractButton, QMessageBox, QPushButton, QWidget
 
 log = logging.getLogger(__name__)
 
@@ -19,6 +19,17 @@ def make_button(
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     if slot is not None:
         button.clicked.connect(without_arguments(slot))
+    return button
+
+
+def make_toggle[B: QAbstractButton](kind: type[B], text: str, name: str, tip: str = "") -> B:
+    """A checkable button styled by its object ``name`` (a "tab", or an accessory "chip")."""
+    button = kind()
+    button.setObjectName(name)
+    button.setText(text)
+    button.setToolTip(tip)
+    button.setCheckable(True)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
     return button
 
 

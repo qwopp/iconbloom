@@ -351,6 +351,17 @@ def test_a_style_saved_under_a_links_own_file_carries_over(env: FakeDesktop) -> 
     assert service.choices.items() == [(joined.key, CHOICE)]
 
 
+def test_reverting_forgets_a_style_saved_under_a_links_own_file(env: FakeDesktop) -> None:
+    explorer = "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}"
+    pinned = env.pinned / "File Explorer.lnk"
+    env.link_io.create(pinned, "", shell_target=explorer)
+    service = env.service()
+    service.choices.set("lnk:" + normalize_path(str(pinned)), CHOICE)
+    service.revert(group(service, "File Explorer"))
+    assert service.choices.items() == []
+    assert service.status(group(service, "File Explorer")) is Status.ORIGINAL
+
+
 def test_a_reused_shortcut_file_for_another_program_starts_fresh(env: FakeDesktop) -> None:
     lnk = env.desktop / "Roblox Player.lnk"
     env.link_io.create(lnk, ROBLOX.format("4ea8e854"))
