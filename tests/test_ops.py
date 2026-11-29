@@ -437,3 +437,38 @@ def test_solid_glyph_is_not_mistaken_for_a_plate() -> None:
 
 def test_transparent_image_has_no_plate() -> None:
     assert not ops.has_plate(Image.new("RGBA", (256, 256)))
+
+
+def _glyph(color: tuple[int, int, int]) -> Image.Image:
+    img = Image.new("RGBA", (ops.CANVAS, ops.CANVAS), (0, 0, 0, 0))
+    ImageDraw.Draw(img).ellipse((70, 70, 186, 186), fill=(*color, 255))
+    return img
+
+
+@pytest.mark.parametrize(
+    ("icon", "fill", "rim"),
+    [
+        ((40, 40, 40), (43, 43, 50), "white"),  # a black icon on a dark tile
+        ((250, 250, 250), (240, 240, 244), "dark"),  # white on near-white
+        ((255, 255, 255), (255, 158, 196), None),  # white on pastel pink stands out
+        ((30, 30, 30), (255, 247, 240), None),  # black on cream stands out
+    ],
+)
+def test_tile_rims_an_icon_only_where_it_would_blend_in(
+    icon: tuple[int, int, int],
+    fill: tuple[int, int, int],
+    rim: str | None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    out = np.asarray(ops.tile(_glyph(icon), fill=[fill], shadow=False), dtype=np.int16)
+    monkeypatch.setattr(ops, "_BLEND_DISTANCE", 0.0)  # rims off
+    bare = np.asarray(ops.tile(_glyph(icon), fill=[fill], shadow=False), dtype=np.int16)
+    changed = np.abs(out - bare).sum(axis=-1) > 30
+    if rim is None:
+        assert not changed.any()
+        return
+    color = np.median(out[changed][:, :3], axis=0)
+    if rim == "white":
+        assert (color > 240).all()
+    else:
+        assert color.sum() < sum(fill) - 150

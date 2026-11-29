@@ -285,12 +285,51 @@ def tile(
         out.alpha_composite(_solid(img.size, outline, ring))
 
     inner = (box[2] - box[0], box[3] - box[1])
-    icon = _fit_content(img, (round(inner[0] * scale), round(inner[1] * scale)))
-    out.alpha_composite(
-        icon,
-        (box[0] + (inner[0] - icon.width) // 2, box[1] + (inner[1] - icon.height) // 2),
+    fitted = _fit_content(img, (round(inner[0] * scale), round(inner[1] * scale)))
+    icon = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    icon.alpha_composite(
+        fitted,
+        (box[0] + (inner[0] - fitted.width) // 2, box[1] + (inner[1] - fitted.height) // 2),
     )
+    if blends_in(icon, surface):
+        _rim(out, icon, surface)
+    out.alpha_composite(icon)
     return _finish(out)
+
+
+# An icon blends into its tile when most of it is this close in color to the fill
+# beneath it (RGB distance, 0 to 441). Lightness alone isn't enough: white on a
+# pastel pink is close in lightness but plainly visible.
+_BLEND_DISTANCE = 40.0
+_BLEND_SHARE = 0.6
+_RIM_WIDTH = 0.018  # of the canvas width: about 5 px at 256
+
+
+def blends_in(icon: Image.Image, surface: Image.Image) -> bool:
+    """Most of ``icon`` is too close in color to the ``surface`` under it to stand out."""
+    arr = np.asarray(icon, dtype=np.float64)
+    seen = arr[..., 3] > 127
+    if not seen.any():
+        return False
+    under = np.asarray(surface, dtype=np.float64)[..., :3][seen]
+    distance = np.linalg.norm(arr[..., :3][seen] - under, axis=-1)
+    return float((distance < _BLEND_DISTANCE).mean()) > _BLEND_SHARE
+
+
+def _rim(out: Image.Image, icon: Image.Image, surface: Image.Image) -> None:
+    """A thin border around ``icon``, white on a dark tile and darker on a light one."""
+    under = np.asarray(surface, dtype=np.float64)
+    shown = under[..., 3] > 0
+    fill = under[..., :3][shown].mean(axis=0) if shown.any() else np.zeros(3)
+    dark_tile = float(fill @ np.array([0.2126, 0.7152, 0.0722])) < 110
+    color = (255, 255, 255) if dark_tile else mix(_rgb(fill), (0, 0, 0), 0.55)
+    border = dilate(icon.getchannel("A"), icon.width * _RIM_WIDTH)
+    out.alpha_composite(_solid(icon.size, color, border))
+
+
+def _rgb(color: FloatArray) -> RGB:
+    r, g, b = (round(float(c)) for c in color)
+    return (r, g, b)
 
 
 def sticker_outline(
