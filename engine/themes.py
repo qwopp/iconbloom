@@ -183,10 +183,21 @@ def with_standard_names(palette: Mapping[str, ops.RGB]) -> dict[str, ops.RGB]:
         "deep": ops.mix(main, black, 0.3),
         "ink": ops.mix(main, black, 0.75),
         "accent": ops.mix(main, white, 0.25),
-        "peach": ops.mix(main, (255, 190, 150), 0.5),
+        "accent2": ops.mix(main, (255, 190, 150), 0.5),
         "cream": ops.mix(main, white, 0.88),
     }
-    return derived | dict(palette)
+    given = dict(palette)
+    # "accent2" was called "peach" before 0.12, though few themes made it peach: a
+    # theme that still sets "peach" sets "accent2", and recipes that still say "peach"
+    # get "accent2".
+    if _OLD_ACCENT2 in given:
+        given.setdefault("accent2", given[_OLD_ACCENT2])
+    full = derived | given
+    full.setdefault(_OLD_ACCENT2, full["accent2"])
+    return full
+
+
+_OLD_ACCENT2 = "peach"
 
 
 def _palette(raw: Json, field: str = "palette") -> dict[str, ops.RGB]:

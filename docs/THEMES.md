@@ -21,7 +21,7 @@ themes/
   "name": "Mint Cream",
   "palette": {
     "light": "#E6FFF5", "main": "#8FE3C3", "deep": "#4FB58E", "ink": "#2F7A63",
-    "accent": "#F6C3D5", "peach": "#F2D47A", "cream": "#FFFDF7"
+    "accent": "#F6C3D5", "accent2": "#F2D47A", "cream": "#FFFDF7"
   },
   "decor": {"fill": "#8FE3C3", "outline": "#2F7A63", "eye": "#2E3B33", "blush": "#F59AB0"},
   "assets": {"star": "star.png"},
@@ -67,7 +67,7 @@ one-color theme still gets every style.
 | `deep` | a stronger shade of `main` |
 | `ink` | darkest shade, for outlines and the dark end of tints |
 | `accent` | a second hue |
-| `peach` | a third hue |
+| `accent2` | a third hue (called `peach` before 0.12; that name still works) |
 | `cream` | the plain tile color (dark in a dark theme) |
 
 Some library recipes also add decorations, so their themes list these `assets`: `bow`,

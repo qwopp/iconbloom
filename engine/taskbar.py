@@ -134,7 +134,7 @@ def gradient_wallpaper(size: tuple[int, int], palette: Mapping[str, RGB]) -> Ima
     draw = ImageDraw.Draw(glow)
     for (cx, cy, r), name in zip(
         ((0.22, 0.75, 0.32), (0.7, 0.35, 0.28), (0.9, 0.95, 0.22)),
-        ("main", "peach", "deep"),
+        ("main", "accent2", "deep"),
         strict=True,
     ):
         radius = r * max(width, height)
@@ -519,7 +519,7 @@ def build_sheet(
 
 
 def _placeholder_icons(palette: Mapping[str, RGB], count: int = 5) -> list[Image.Image]:
-    names = ("deep", "main", "accent", "peach", "ink")
+    names = ("deep", "main", "accent", "accent2", "ink")
     icons: list[Image.Image] = []
     for i in range(count):
         img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))

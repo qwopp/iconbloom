@@ -350,3 +350,26 @@ def test_a_theme_in_another_color_keeps_its_shape(kawaii: Theme) -> None:
 def test_a_grey_makes_every_shade_grey(kawaii: Theme) -> None:
     grey = kawaii.in_color((122, 122, 133))
     assert all(max(c) - min(c) <= 16 for c in grey.palette.values())
+
+
+def test_the_old_name_for_accent2_still_works(tmp_path: Path) -> None:
+    # Themes written before 0.12 call the third hue "peach", and their recipes say so.
+    theme = _valid()
+    theme["palette"] = {"main": "#FF9EC4", "peach": "#F2D47A"}
+    theme["recipes"] = [
+        {
+            "id": "old",
+            "label": "Old",
+            "family": "tint",
+            "ops": [{"op": "tint", "stops": ["peach", "main"]}],
+        },
+        {
+            "id": "new",
+            "label": "New",
+            "family": "tint",
+            "ops": [{"op": "tint", "stops": ["accent2", "main"]}],
+        },
+    ]
+    _write_theme(tmp_path, theme)
+    loaded = load_theme("t", tmp_path)
+    assert loaded.palette["accent2"] == loaded.palette["peach"] == (0xF2, 0xD4, 0x7A)

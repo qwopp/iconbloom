@@ -6,7 +6,7 @@
     "deep": "#9479E6",
     "ink": "#5B4A9E",
     "accent": "#FFC7E6",
-    "peach": "#BFE0FF",
+    "accent2": "#BFE0FF",
     "cream": "#FAF7FF"
   },
   "decor": {
@@ -47,7 +47,7 @@
     {"use": "mono_rose", "label": "Mono violet on cream"},
     {"use": "bubble_pink", "label": "Bubble tile, lavender"},
     {"id": "dream_recolor", "label": "Sky recolor", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["peach", "main", "light"], ["peach", "accent", "main"]]},
+     "ops": [{"op": "recolor", "stops": [["accent2", "main", "light"], ["accent2", "accent", "main"]]},
              {"op": "sticker_outline", "thickness": 10, "color": "#FFFFFF"}]},
     {"use": "sticker_face", "label": "Sticker + blush"},
     {"use": "polka_tile", "id": "dot_tile"},
@@ -62,7 +62,7 @@
     {"use": "soft_tint", "label": "Soft tint"},
     {"use": "pink_sticker", "label": "Lavender sticker"},
     {"id": "accent_recolor_dream", "label": "Pink recolor + moon", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["accent", "main", "light"], ["accent", "peach", "main"]]},
+     "ops": [{"op": "recolor", "stops": [["accent", "main", "light"], ["accent", "accent2", "main"]]},
              {"op": "badge", "asset": ["moon", "heart"], "corner": "bottom-right", "scale": 0.36, "rotation": -10}]},
     {"id": "mono_dream", "label": "Night sky tile", "family": "mono",
      "ops": [{"op": "mono", "color": "#FFFFFF"},

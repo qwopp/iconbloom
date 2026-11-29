@@ -6,7 +6,7 @@
     "deep": "#EE8158",
     "ink": "#A0503A",
     "accent": "#FF9EB8",
-    "peach": "#FFD27A",
+    "accent2": "#FFD27A",
     "cream": "#FFF8F1"
   },
   "decor": {
@@ -60,7 +60,7 @@
     {"use": "soft_tint", "label": "Soft tint"},
     {"use": "pink_sticker", "label": "Peach sticker"},
     {"id": "accent_recolor_sunset", "label": "Golden recolor + sun", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["peach", "main", "light"], ["peach", "accent", "main"]]},
+     "ops": [{"op": "recolor", "stops": [["accent2", "main", "light"], ["accent2", "accent", "main"]]},
              {"op": "badge", "asset": ["sun", "heart"], "corner": "bottom-right", "scale": 0.36, "rotation": -10}]},
     {"id": "mono_sunset", "label": "Sunset tile", "family": "mono",
      "ops": [{"op": "mono", "color": "#FFFFFF"},

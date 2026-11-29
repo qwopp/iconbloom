@@ -6,7 +6,7 @@
     "deep": "#8A3B1C",
     "ink": "#3E2414",
     "accent": "#D9A520",
-    "peach": "#7E8B3A",
+    "accent2": "#7E8B3A",
     "cream": "#FFF6E8"
   },
   "decor": {
@@ -45,7 +45,7 @@
     {"use": "mono_rose", "label": "Mono bark on cream"},
     {"use": "bubble_pink", "label": "Bubble tile, pumpkin"},
     {"id": "olive_recolor", "label": "Olive recolor", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["peach", "accent", "light"], ["peach", "main", "accent"]]},
+     "ops": [{"op": "recolor", "stops": [["accent2", "accent", "light"], ["accent2", "main", "accent"]]},
              {"op": "sticker_outline", "color": "cream"}]},
     {"use": "sticker_face", "label": "Sticker + blush"},
     {"use": "polka_tile", "id": "acorn_dots", "label": "Spotted tile"},
@@ -60,7 +60,7 @@
     {"use": "soft_tint", "label": "Soft tint"},
     {"use": "pink_sticker", "label": "Pumpkin sticker"},
     {"id": "mustard_recolor_autumn", "label": "Mustard recolor + leaf", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["accent", "main", "deep"], ["accent", "peach", "main"]]},
+     "ops": [{"op": "recolor", "stops": [["accent", "main", "deep"], ["accent", "accent2", "main"]]},
              {"op": "badge", "asset": ["leaf", "maple"], "corner": "bottom-right", "scale": 0.36, "rotation": -10}]},
     {"id": "mono_autumn", "label": "Spice tile", "family": "mono",
      "ops": [{"op": "mono", "color": "cream"},

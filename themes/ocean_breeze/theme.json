@@ -6,7 +6,7 @@
     "deep": "#1C6E9E",
     "ink": "#123A5C",
     "accent": "#34C3B0",
-    "peach": "#F7D29C",
+    "accent2": "#F7D29C",
     "cream": "#F3FAFC"
   },
   "decor": {
@@ -45,7 +45,7 @@
     {"use": "mono_rose", "label": "Mono navy on foam"},
     {"use": "bubble_pink", "label": "Bubble tile, sea"},
     {"id": "teal_recolor", "label": "Teal recolor", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["accent", "main", "light"], ["accent", "deep", "peach"]]},
+     "ops": [{"op": "recolor", "stops": [["accent", "main", "light"], ["accent", "deep", "accent2"]]},
              {"op": "sticker_outline", "thickness": 10, "color": "#FFFFFF"}]},
     {"use": "sticker_face", "label": "Sticker + blush"},
     {"use": "polka_tile", "id": "bubble_dots", "label": "Bubble dots"},
@@ -60,7 +60,7 @@
     {"use": "soft_tint", "label": "Soft tint"},
     {"use": "pink_sticker", "label": "Sea sticker"},
     {"id": "sand_recolor_ocean", "label": "Sandy recolor + shell", "family": "recolor",
-     "ops": [{"op": "recolor", "stops": [["peach", "main", "deep"], ["peach", "accent", "main"]]},
+     "ops": [{"op": "recolor", "stops": [["accent2", "main", "deep"], ["accent2", "accent", "main"]]},
              {"op": "badge", "asset": ["shell", "star"], "corner": "bottom-right", "scale": 0.36, "rotation": -10}]},
     {"id": "mono_ocean", "label": "Deep sea tile", "family": "mono",
      "ops": [{"op": "mono", "color": "#FFFFFF"},
