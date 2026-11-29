@@ -181,13 +181,14 @@ def test_the_face_goes_over_the_icon(kawaii: Theme) -> None:
 @pytest.mark.parametrize(
     ("accessory", "message"),
     [
-        (Accessory("unicorn"), "no drawing 'unicorn'"),
+        (Accessory("not_a_drawing"), "no drawing 'not_a_drawing'"),
         (Accessory("bow", "middle"), "can't go at 'middle'"),
     ],
 )
 def test_an_accessory_the_theme_cant_draw_is_refused(
     kawaii: Theme, accessory: Accessory, message: str
 ) -> None:
+    assert "not_a_drawing" not in kawaii.assets
     with pytest.raises(RecipeError, match=message):
         render(kawaii.recipe("bubble_cream"), _icon(), kawaii, decorations=[accessory])
 

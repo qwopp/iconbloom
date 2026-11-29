@@ -24,10 +24,13 @@ def test_fill_tokens_names_a_missing_color() -> None:
         fill_tokens('<ellipse fill="{blush}"/>', {})
 
 
-def test_kawaii_decor_colors_cover_every_template() -> None:
-    kawaii = json.loads((THEMES_DIR / "kawaii_pink" / "theme.json").read_text(encoding="utf-8"))
+@pytest.mark.parametrize("theme_id", list_themes())
+def test_bundled_themes_offer_every_drawing(theme_id: str) -> None:
+    # Every drawing is an accessory people can pick, whatever theme they're in.
+    theme = json.loads((THEMES_DIR / theme_id / "theme.json").read_text(encoding="utf-8"))
+    assert set(TEMPLATES) <= set(theme["assets"])
     for name in TEMPLATES:
-        fill_tokens((DECORATIONS / f"{name}.svg").read_text(encoding="utf-8"), kawaii["decor"])
+        fill_tokens((DECORATIONS / f"{name}.svg").read_text(encoding="utf-8"), theme["decor"])
 
 
 def test_new_decorations_exist() -> None:
