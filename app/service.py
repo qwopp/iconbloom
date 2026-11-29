@@ -63,6 +63,7 @@ from platform_win.shortcuts import (
     Source,
     WindowsIcon,
     default_roots,
+    group_key,
     key_program,
     normalize_path,
     scan,
@@ -259,8 +260,23 @@ class IconService:
 
     def _choice_key(self, target: ShortcutGroup) -> str:
         """Where this app's choice is kept: its own key, or the one it had before an
-        update moved its program."""
-        return self._moved_from(target) or target.key
+        update moved its program or its shortcuts were joined into one app."""
+        return self._earlier_key(target) or target.key
+
+    def _earlier_key(self, target: ShortcutGroup) -> str | None:
+        return self._moved_from(target) or self._joined_from(target)
+
+    def _joined_from(self, target: ShortcutGroup) -> str | None:
+        """The key one of this app's shortcuts was styled under while it was an app of
+        its own: older versions listed the taskbar's and the Start menu's File Explorer
+        separately."""
+        if self.choices.get(target.key) is not None or self.choices.is_skipped(target.key):
+            return None
+        for shortcut in target.shortcuts:
+            key = group_key(shortcut)
+            if key != target.key and self.choices.get(key) is not None:
+                return key
+        return None
 
     def _moved_from(self, target: ShortcutGroup) -> str | None:
         """The key this app was styled under before an update moved its program.
@@ -284,10 +300,10 @@ class IconService:
         return None
 
     def _follow_move(self, target: ShortcutGroup) -> None:
-        """Keep a moved app's choice under its new key from now on."""
-        old = self._moved_from(target)
+        """Keep a moved or joined app's choice under its new key from now on."""
+        old = self._earlier_key(target)
         if old is not None:
-            log.info("%s's program moved; its style moves with it", target.name)
+            log.info("%s's style moves to its new key %s", target.name, target.key)
             self.choices.rename(old, target.key)
 
     def is_untouched(self, target: ShortcutGroup) -> bool:

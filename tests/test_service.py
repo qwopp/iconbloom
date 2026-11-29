@@ -330,6 +330,30 @@ def test_style_follows_an_app_whose_update_moved_its_program(
     assert restarted.own_image(styled) == choice.custom_image
 
 
+def test_style_carries_over_when_shortcuts_are_joined_into_one_app(env: FakeDesktop) -> None:
+    # Older versions listed each link to a shell item (File Explorer) as an app of its
+    # own, so its style is saved under the one shortcut it was applied to.
+    explorer = "::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}"
+    pinned = env.pinned / "File Explorer.lnk"
+    env.link_io.create(pinned, "", shell_target=explorer)
+    service = env.service()
+    service.apply(group(service, "File Explorer"), CHOICE)
+    old_key = group(service, "File Explorer").key
+
+    desktop = env.desktop / "File Explorer.lnk"
+    env.link_io.create(desktop, "", shell_target=explorer)
+    joined = group(service, "File Explorer")
+    assert len(joined.shortcuts) == 2
+    assert joined.key != old_key
+    assert service.status(joined) is Status.NEEDS_REAPPLY
+
+    # Both point at one icon file now, named for the joined app.
+    assert sorted(service.reapply(service.scan()).changed) == sorted([desktop, pinned])
+    joined = group(service, "File Explorer")
+    assert service.status(joined) is Status.THEMED
+    assert service.choices.items() == [(joined.key, CHOICE)]
+
+
 def test_a_reused_shortcut_file_for_another_program_starts_fresh(env: FakeDesktop) -> None:
     lnk = env.desktop / "Roblox Player.lnk"
     env.link_io.create(lnk, ROBLOX.format("4ea8e854"))

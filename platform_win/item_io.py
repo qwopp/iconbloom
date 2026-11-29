@@ -24,7 +24,7 @@ import threading
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from platform_win.fileio import atomic_write
 from platform_win.ini import IniFile
@@ -72,6 +72,7 @@ class ShellLinkIO(FileStateIO):
             target=str(target),
             arguments=str(arguments),
             icon=IconLocation(str(icon_path), int(icon_index)),
+            shell_target="" if target else _shell_target(link),
         )
 
     def set_icon(self, path: Path, icon: IconLocation) -> None:
@@ -387,6 +388,23 @@ def shell_errors_as_os_errors(path: Path) -> Generator[None]:
         yield
     except pythoncom.com_error as exc:
         raise OSError(f"Windows couldn't use the shortcut {path} ({exc})") from exc
+
+
+def _shell_target(link: "PyIShellLink") -> str:
+    """The shell's name for what a link points at when it isn't a file, which GetPath
+    leaves empty: "::{52205FD8-...}" for File Explorer. "" when there's none to read."""
+    import pythoncom
+    from win32com.shell import shell, shellcon
+
+    # pywin32's stubs misspell the method as GetIDlist; the real one is GetIDList.
+    com_link: Any = link
+    try:
+        pidl = com_link.GetIDList()
+        if not pidl:
+            return ""
+        return str(shell.SHGetNameFromIDList(pidl, shellcon.SIGDN_DESKTOPABSOLUTEPARSING))
+    except pythoncom.com_error:
+        return ""
 
 
 def new_link() -> "tuple[PyIShellLink, PyIPersistFile]":
