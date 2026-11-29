@@ -57,7 +57,7 @@ A full recipe has an `id` (unique, used in file names), a `label` (shown under t
 ## The library
 
 `_library/recipes.json` holds the shared recipes; read it for the ids. They are written in
-seven palette names. Only `main` is required: any you leave out is mixed from `main`, so a
+eight palette names. Only `main` is required: any you leave out is mixed from `main`, so a
 one-color theme still gets every style.
 
 | Name | Role |
@@ -69,6 +69,7 @@ one-color theme still gets every style.
 | `accent` | a second hue |
 | `accent2` | a third hue (called `peach` before 0.12; that name still works) |
 | `cream` | the plain tile color (dark in a dark theme) |
+| `paper` | the white of outlines, highlights and white-on-a-tile icons (white unless you set it; an off-white suits a warm theme) |
 
 Some library recipes also add decorations, so their themes list these `assets`: `bow`,
 `heart`, `sparkle`, `star` and `face`.
@@ -117,8 +118,8 @@ and keeps how light it was, so write palette names wherever a color should follo
 | `mono` | Fills the icon with one color; contrasting inner details become see-through | `color` (required), `knockout` (true) |
 | `duotone` | Paints the icon's main tone and its contrasting details two flat colors. A color left out takes the other part's own color, so with neither the two swap (a white logo with pink lines becomes pink with white lines) | `body`, `detail` (both optional) |
 | `gradient_fill` | Like `mono`, with a two-color gradient | `stops` (required, 2 colors), `angle` (90, top to bottom), `knockout` (true) |
-| `tile` | Shrinks the icon onto a filled shape. An icon that would blend into the fill gets a thin rim (white on a dark tile, darker on a light one) unless `rim` is false | `fill` (required, 1 color or 2 for a gradient), `shape` (`squircle`, `circle` or `rounded`), `angle` (90), `scale` (0.7), `shadow` (true), `outline` (none), `pattern` (none, or `dots`, `stripes`, `gingham`, `hearts`), `pattern_color` (`#FFFFFF`), `rim` (true) |
-| `sticker_outline` | Die-cut sticker border behind the icon | `thickness` (10 px), `color` (`#FFFFFF`), `shadow` (true) |
+| `tile` | Shrinks the icon onto a filled shape. An icon that would blend into the fill gets a thin rim (white on a dark tile, darker on a light one) unless `rim` is false | `fill` (required, 1 color or 2 for a gradient), `shape` (`squircle`, `circle` or `rounded`), `angle` (90), `scale` (0.7), `shadow` (true), `outline` (none), `pattern` (none, or `dots`, `stripes`, `gingham`, `hearts`), `pattern_color` (`paper`), `rim` (true) |
+| `sticker_outline` | Die-cut sticker border behind the icon | `thickness` (10 px), `color` (`paper`), `shadow` (true) |
 | `glow` | Soft halo around the icon | `color` (required), `radius` (10), `strength` (0.8) |
 | `overlay_face` | Tiny face on the lower middle of the icon | `face` (required asset), `scale` (0.42), `offset_x` (0), `offset_y` (0.16) |
 | `remove_background` | Cuts away a plain plate behind a logo (a colored square or circle), keeping the logo, re-centered. Icons without one are left as they are | none |

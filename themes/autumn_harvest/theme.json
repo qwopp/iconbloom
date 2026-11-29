@@ -7,7 +7,8 @@
     "ink": "#3E2414",
     "accent": "#D9A520",
     "accent2": "#7E8B3A",
-    "cream": "#FFF6E8"
+    "cream": "#FFF6E8",
+    "paper": "#FFF9F0"
   },
   "decor": {
     "fill": "#D9772F",

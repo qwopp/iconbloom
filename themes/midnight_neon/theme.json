@@ -64,7 +64,7 @@
      "ops": [{"op": "recolor", "stops": [["accent2", "main", "deep"], ["accent2", "deep", "accent"]]},
              {"op": "badge", "asset": ["heart", "star"], "corner": "bottom-right", "scale": 0.36, "rotation": -10}]},
     {"id": "mono_neon", "label": "Synthwave tile", "family": "mono",
-     "ops": [{"op": "mono", "color": "#FFFFFF"},
+     "ops": [{"op": "mono", "color": "paper"},
              {"op": "tile", "fill": ["main", "accent"], "shape": "circle"},
              {"op": "badge", "asset": "star", "corner": ["bottom-left", "bottom-right"], "scale": 0.42, "rotation": 0}]},
     {"use": "bubble_cream", "label": "Night tile"},

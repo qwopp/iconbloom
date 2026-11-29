@@ -373,3 +373,21 @@ def test_the_old_name_for_accent2_still_works(tmp_path: Path) -> None:
     _write_theme(tmp_path, theme)
     loaded = load_theme("t", tmp_path)
     assert loaded.palette["accent2"] == loaded.palette["peach"] == (0xF2, 0xD4, 0x7A)
+
+
+def test_paper_is_white_unless_a_theme_sets_it(kawaii: Theme) -> None:
+    assert kawaii.palette["paper"] == (255, 255, 255)
+    assert load_theme("autumn_harvest").palette["paper"] != (255, 255, 255)
+
+
+def test_auto_colors_never_pick_paper(tmp_path: Path) -> None:
+    theme = _valid()
+    theme["palette"] = {"main": "#9C9CA8", "light": "#E9E9EE", "ink": "#1D1D23"}
+    theme["recipes"] = [
+        {"id": "auto", "label": "Auto", "family": "mono", "ops": [{"op": "mono", "color": "auto"}]}
+    ]
+    _write_theme(tmp_path, theme)
+    loaded = load_theme("t", tmp_path)
+    pink, _ = ops.prepare(Image.new("RGBA", (16, 16), (240, 120, 160, 255)))
+    out = render(loaded.recipes[0], pink, loaded)
+    assert out.convert("RGB").getpixel((128, 128)) != (255, 255, 255)

@@ -70,10 +70,11 @@ def nearest_shade(img: Image.Image, palette: Mapping[str, RGB]) -> RGB:
     palette color.
     """
     candidates = [(c, *_hsv(c)) for c in palette.values()]
-    saturated = [c for c in candidates if c[2] >= 0.2] or candidates
+    saturated = [c for c in candidates if c[2] >= 0.2]
     hue = dominant_hue(img)
-    if hue is None:
-        return max(saturated, key=lambda c: c[2])[0]
+    if hue is None or not saturated:
+        # A gray's hue is noise (white's reads as red), so match nothing to it.
+        return max(saturated or candidates, key=lambda c: c[2])[0]
     return min(saturated, key=lambda c: _hue_distance(c[1], hue))[0]
 
 

@@ -30,6 +30,8 @@ type ParamKind = Literal["color", "colors", "asset", "number", "bool", "choice"]
 type Json = str | int | float | bool | list[Json] | dict[str, Json] | None
 
 AUTO_COLOR = "auto"
+# The palette name for a theme's white (outlines, highlights); white unless it says.
+PAPER = "paper"
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Bumped whenever the same choice would come out looking different (sizing, an op's
 # look), so icons drawn before can be offered a redraw. 2: sized like the original.
@@ -118,7 +120,7 @@ OPS: Mapping[str, OpDef] = {
             "shadow": Param("bool", True),
             "outline": Param("color"),
             "pattern": Param("choice", choices=ops.PATTERNS),
-            "pattern_color": Param("color", "#FFFFFF"),
+            "pattern_color": Param("color", PAPER),
             "rim": Param("bool", True),
         },
     ),
@@ -127,7 +129,7 @@ OPS: Mapping[str, OpDef] = {
         ops.sticker_outline,
         {
             "thickness": Param("number", 10.0, low=1, high=24),
-            "color": Param("color", "#FFFFFF"),
+            "color": Param("color", PAPER),
             "shadow": Param("bool", True),
         },
     ),
