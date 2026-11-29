@@ -16,6 +16,8 @@ All notable changes to Iconbloom are documented here. The format follows
   Each shade keeps how light it was, so a dark theme stays dark. The command line takes
   `--color`.
 - Ocean Breeze theme: sea blues, teal and sand, with waves, shells and suns.
+- Graphite theme: quiet greys, ink outlines and slate tiles, for anyone who'd rather not
+  have pastel, with only a few decorations (a ring, a bolt, a moon).
 
 ### Fixed
 
