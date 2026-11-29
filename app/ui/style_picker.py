@@ -3,10 +3,11 @@
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import override
 
 from PIL import Image
 from PySide6.QtCore import QPoint, Qt, Signal
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QImage, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -31,7 +32,9 @@ from platform_win.shortcuts import ItemKind, Place, ShortcutGroup
 
 log = logging.getLogger(__name__)
 
-PREVIEW_COLUMNS = 4
+# The fewest previews in a row: few enough that the window fits a small laptop screen
+# (1280 px at 125% is 1024 px wide); a wider panel shows more.
+PREVIEW_COLUMNS = 3
 ORIGINAL_PX = 64
 SELECTION_ICON = 48
 # The image button's (text, tooltip), depending on whether the user's own image is in use.
@@ -89,9 +92,12 @@ class StylePicker(QWidget):
         self._chosen: PreviewCard | None = None
         self._busy = False
         self._selected: list[ShortcutGroup] = []
+        # Previews per row: as many as the panel's width fits, never fewer than three.
+        self.columns = PREVIEW_COLUMNS
         self.popup = SizePopup(self)
 
         layout = QVBoxLayout(self)
+        self._layout = layout
         layout.setContentsMargins(16, 12, 16, 12)
         layout.setSpacing(10)
         layout.addLayout(self._build_header())
@@ -131,6 +137,7 @@ class StylePicker(QWidget):
         scroll.setObjectName("previewScroll")
         scroll.setWidgetResizable(True)
         scroll.setWidget(host)
+        self._cards_scroll = scroll
         return scroll
 
     def _build_selection_strip(self) -> QFrame:
@@ -201,6 +208,25 @@ class StylePicker(QWidget):
         return previews.icon if previews and previews.group_key == target.key else None
 
     # ---- showing a group ----------------------------------------------------
+
+    def cards_width(self, columns: int = PREVIEW_COLUMNS) -> int:
+        """How wide the panel must be to show ``columns`` previews side by side; by
+        default the narrowest it can be."""
+        grid = self._cards_layout
+        inner = grid.contentsMargins()
+        outer = self._layout.contentsMargins()
+        scroll = self._cards_scroll
+        return (
+            columns * PreviewCard.WIDTH
+            + (columns - 1) * grid.horizontalSpacing()
+            + inner.left()
+            + inner.right()
+            + 2 * scroll.frameWidth()
+            + scroll.verticalScrollBar().sizeHint().width()
+            + outer.left()
+            + outer.right()
+            + 2  # the panel's own border
+        )
 
     def set_theme(self, theme: Theme) -> None:
         self._theme = theme
@@ -323,24 +349,43 @@ class StylePicker(QWidget):
 
     # ---- cards --------------------------------------------------------------
 
+    @override
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        # A wider panel shows more previews per row rather than empty space.
+        columns = PREVIEW_COLUMNS
+        while self.cards_width(columns + 1) <= event.size().width():
+            columns += 1
+        if columns != self.columns:
+            self.columns = columns
+            self._place_cards()
+
     def _show_cards(self) -> None:
         self._clear_cards()
         if self._previews is None:
             return
-        slot = 0
-        own_row = False
         for preview in self._previews.previews:
-            if preview.own_row and not own_row and slot % PREVIEW_COLUMNS:
-                slot += PREVIEW_COLUMNS - slot % PREVIEW_COLUMNS  # start a fresh row
-            own_row = preview.own_row
             card = PreviewCard(preview.choice, preview.label, preview.image)
             card.clicked.connect(self.choose)
             card.activated.connect(self._choose_and_activate)
             card.hovered.connect(self._on_card_hover)
-            self._cards_layout.addWidget(card, *divmod(slot, PREVIEW_COLUMNS))
             self._cards.append(card)
-            slot += 1
+        self._place_cards()
         self.choose(self._cards[0])
+
+    def _place_cards(self) -> None:
+        if self._previews is None:
+            return
+        columns = self.columns
+        slot = 0
+        own_row = False
+        for preview, card in zip(self._previews.previews, self._cards, strict=False):
+            if preview.own_row and not own_row and slot % columns:
+                slot += columns - slot % columns  # start a fresh row
+            own_row = preview.own_row
+            self._cards_layout.removeWidget(card)
+            self._cards_layout.addWidget(card, *divmod(slot, columns))
+            slot += 1
 
     def _clear_cards(self) -> None:
         self.popup.hide()

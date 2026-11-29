@@ -125,7 +125,8 @@ One module per part of the window. Panels talk to `MainWindow` through signals, 
 slow step runs on `JobRunner`'s thread pool, so the window never freezes.
 
 - `main_window.py`: assembles the panels, the top bar (with the Icons | Taskbar switch) and
-  the More menu, and turns button presses into changes.
+  the More menu, and turns button presses into changes. The list is sized in whole tile
+  columns and the picker takes the rest, so there's no divider to drag.
 - `shortcut_list.py`: the left panel: search, place tabs, tiles and selection.
 - `style_picker.py`: the right panel: previews, the hover comparison, the multi-select strip
   and the action buttons.

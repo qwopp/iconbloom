@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import override
 
 from PIL import Image
-from PySide6.QtCore import QSignalBlocker, Qt, QTimer
-from PySide6.QtGui import QAction, QCloseEvent, QGuiApplication, QIcon
+from PySide6.QtCore import QEvent, QObject, QSignalBlocker, QSize, Qt, QTimer
+from PySide6.QtGui import QAction, QCloseEvent, QGuiApplication, QIcon, QResizeEvent
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
-    QSplitter,
     QStackedWidget,
     QToolButton,
     QVBoxLayout,
@@ -128,14 +127,10 @@ class MainWindow(QMainWindow):
         outer.setSpacing(12)
         outer.addLayout(self._build_top_bar(theme_id))
         outer.addWidget(self.notice)
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.addWidget(self.shortcuts)
-        splitter.addWidget(self.picker)
-        splitter.setStretchFactor(0, 2)
-        splitter.setStretchFactor(1, 3)
+        self.panels = Panels(self.shortcuts, self.picker)
         # The Taskbar page is made the first time it's opened, so starting stays quick.
         self.pages = QStackedWidget()
-        self.pages.addWidget(splitter)
+        self.pages.addWidget(self.panels)
         self.taskbar_page: TaskbarPage | None = None
         outer.addWidget(self.pages, 1)
         self.setCentralWidget(root)
@@ -796,3 +791,64 @@ def _merged(reports: Iterable[ChangeReport]) -> ChangeReport:
     for report in reports:
         merged.extend(report)
     return merged
+
+
+class Panels(QWidget):
+    """The icon list beside the style picker.
+
+    The list is always a whole number of tile columns wide: as many as fit (up to
+    four) while the picker keeps room for its narrowest row of previews, and never
+    fewer than its tabs need. The picker gets the rest. There's no divider to drag, so neither side
+    can be squeezed shut.
+    """
+
+    GAP = 12
+    MAX_COLUMNS = 4
+
+    def __init__(
+        self, shortcuts: ShortcutList, picker: StylePicker, parent: QWidget | None = None
+    ) -> None:
+        super().__init__(parent)
+        self._shortcuts = shortcuts
+        self._picker = picker
+        self.columns = 0
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(self.GAP)
+        layout.addWidget(shortcuts)
+        layout.addWidget(picker, 1)
+        shortcuts.installEventFilter(self)
+        self._fit(self.width())
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        # From the fewest columns, not the current ones (the list's fixed width), so a
+        # window that showed four columns can still be made narrower.
+        hint = super().minimumSizeHint()
+        least = self._shortcuts.width_for(self._shortcuts.least_columns())
+        return QSize(least + self.GAP + self._picker.minimumWidth(), hint.height())
+
+    @override
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit(event.size().width())
+
+    @override
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # The tabs' counts change after a scan, and with them the fewest columns; the
+        # list hears about it, not this widget.
+        if watched is self._shortcuts and event.type() == QEvent.Type.LayoutRequest:
+            self._fit(self.width())
+        return False
+
+    def _fit(self, width: int) -> None:
+        # Measured each time rather than once: the stylesheet changes scrollbar sizes.
+        self._picker.setMinimumWidth(self._picker.cards_width())
+        room = width - self.GAP - self._picker.minimumWidth()
+        least = self._shortcuts.least_columns()
+        columns = least
+        while columns < self.MAX_COLUMNS and self._shortcuts.width_for(columns + 1) <= room:
+            columns += 1
+        if columns != self.columns:
+            self.columns = columns
+            self._shortcuts.setFixedWidth(self._shortcuts.width_for(columns))

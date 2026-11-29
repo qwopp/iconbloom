@@ -71,6 +71,7 @@ class ShortcutList(QWidget):
         self._items: dict[str, QStandardItem] = {}
 
         layout = QVBoxLayout(self)
+        self._layout = layout
         layout.setContentsMargins(12, 12, 12, 12)
         heading = QLabel("Your icons")
         heading.setObjectName("heading")
@@ -112,11 +113,35 @@ class ShortcutList(QWidget):
             )
         )
         legend.setObjectName("legend")
+        legend.setWordWrap(True)  # so it never decides how wide the panel is
         layout.addWidget(legend)
+
+    def width_for(self, columns: int) -> int:
+        """The panel's width with room for exactly ``columns`` tiles side by side."""
+        grid = self.grid
+        margins = self._layout.contentsMargins()
+        return (
+            columns * grid.gridSize().width()
+            + 2 * grid.spacing()
+            + 2 * grid.frameWidth()
+            + grid.verticalScrollBar().sizeHint().width()
+            + margins.left()
+            + margins.right()
+            + 2  # the panel's own border
+        )
+
+    def least_columns(self) -> int:
+        """The fewest tile columns whose width still fits everything above and below the
+        tiles (the place tabs grow with their counts)."""
+        needed = self.minimumSizeHint().width()
+        columns = 1
+        while self.width_for(columns) < needed:
+            columns += 1
+        return columns
 
     def _build_place_tabs(self) -> QHBoxLayout:
         row = QHBoxLayout()
-        row.setSpacing(6)
+        row.setSpacing(4)
         tabs = QButtonGroup(self)
         tabs.setExclusive(True)
         self.place_buttons: dict[Place | None, QPushButton] = {}

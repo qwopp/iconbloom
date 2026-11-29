@@ -200,6 +200,10 @@ class PreviewCard(QFrame):
     activated = Signal(object)
     hovered = Signal(object, bool)
 
+    # Every card is this wide (the picture, the margins and the 2 px border), so a row
+    # of them has a known width; a long name wraps instead of widening its column.
+    WIDTH = PREVIEW_PX + 2 * 10 + 2 * 2
+
     def __init__(
         self, choice: Choice, label: str, image: QImage, parent: QWidget | None = None
     ) -> None:
@@ -210,6 +214,7 @@ class PreviewCard(QFrame):
         self.setObjectName("previewCard")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("selected", False)
+        self.setFixedWidth(self.WIDTH)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 8)
         layout.setSpacing(6)
@@ -220,6 +225,7 @@ class PreviewCard(QFrame):
         caption = QLabel(label)
         caption.setObjectName("cardCaption")
         caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        caption.setWordWrap(True)
         layout.addWidget(caption)
 
     def set_selected(self, selected: bool) -> None:
