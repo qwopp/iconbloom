@@ -32,7 +32,7 @@ from app.service import IconService
 from app.settings import Settings
 from app.ui import UI_DIR, palette
 from app.ui.change_runner import ChangeRunner
-from app.ui.controls import count, guarded, make_button, without_arguments
+from app.ui.controls import count, guarded, make_button, make_toggle, without_arguments
 from app.ui.jobs import JobRunner
 from app.ui.notice import NoticeBar
 from app.ui.shortcut_list import ShortcutList
@@ -172,11 +172,7 @@ class MainWindow(QMainWindow):
             ("Icons", "Style your desktop, taskbar and Start menu icons"),
             ("Taskbar", "Give the taskbar itself your theme's look"),
         ):
-            button = QPushButton(text)
-            button.setObjectName("tab")
-            button.setCheckable(True)
-            button.setToolTip(tip)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button = make_toggle(QPushButton, text, "tab", tip)
             group.addButton(button)
             row.addWidget(button)
             self.page_buttons.append(button)

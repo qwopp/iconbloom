@@ -19,7 +19,8 @@ Windows- or Qt-specific, and the Ubuntu CI job runs its tests. That keeps it reu
 future macOS port.
 
 - `ops.py`: pure `Image -> Image` functions such as `tint`, `tile`, `sticker_outline` and
-  `badge`. Every op keeps the image size and leaves a 2 px transparent border.
+  `badge`. Every op keeps the image size and leaves a 2 px transparent border. `tile` rims
+  an icon that would blend into its fill.
 - `recipes.py`: the op registry, parameter checking, and `render()`. Theme-level values (palette
   names, asset names, shuffle choices) are turned into concrete values here, so ops stay pure.
   Seed 0 always renders the default look, and every result is fitted to one size
@@ -84,7 +85,8 @@ load and are tested on any OS.
   named event that asks it to stop (switching off, Revert all, the installer).
 - `elevate.py`: starts an elevated copy of the app through Windows' permission prompt.
 - `fileio.py`: the one crash-safe write (temp file, fsync, rename) used for the manifest,
-  restored shortcuts, choices and settings, and the lock file every change holds.
+  restored shortcuts, choices and settings, and the lock file every change holds; and
+  reading JSON safely (`json_object`, `json_list`, and `known_fields` for a saved dataclass).
 - `paths.py`: where Iconbloom's data and Windows' shortcut folders are, and checks for
   network paths and links.
 
@@ -97,7 +99,8 @@ load and are tested on any OS.
   Revert all also reverts the taskbar. Changes take one lock, shared by every Iconbloom
   process (window, CLI, keeper), so two never interleave, and one failing item is skipped,
   not fatal. Copies of styled items (renamed, moved, pinned) are taken on with the original
-  icon of the item they came from.
+  icon of the item they came from, and a style follows an app whose key changed (an update
+  moved its program, or its links were joined into one app).
 - `keeper.py`: the sign-in copy's loop: a pass, then one after each burst of shortcut
   changes, until sign-out or a stop. It never prompts; Qt isn't loaded for it. Reset
   shortcuts every user shares start `--offer-shared`, a corner notice
@@ -107,6 +110,8 @@ load and are tested on any OS.
   still as Iconbloom left them, so ones the user changed in Settings since stay theirs.
 - `styles.py`: themes, rendering a choice, and the files that come out of it (generated
   icons, variants such as the Recycle Bin's "full", and saved pictures of originals).
+  `picture()` is the one place a choice's color and accessory are applied, and `check()`
+  the one place they're validated.
 - `changes.py`: `ChangeReport` (what a change did) and `Status` (original, themed, skipped,
   needs reapply).
 - `elevation.py`: changes to shortcuts every user shares. The app writes a request file and
@@ -140,8 +145,9 @@ slow step runs on `JobRunner`'s thread pool, so the window never freezes.
   shared shortcuts, and reports skipped items.
 - `update_flow.py`, `notice.py`: the update banner and the banner widget itself.
 - `shared_notice.py`: the keeper's corner notice for reset shortcuts every user shares.
-- `jobs.py`, `controls.py`, `widgets.py`: background jobs, shared helpers, and the painted
-  tiles, cards and popup, plus `FlowLayout`, which wraps rows of buttons.
+- `jobs.py`, `controls.py`, `widgets.py`: background jobs, shared helpers (buttons and the
+  tab and chip toggles), and the painted tiles, cards and popup, plus `FlowLayout`, which
+  wraps rows of buttons.
 - `palette.py`: every UI color by name, light and dark. `style.qss` is a template that
   uses those names, so switching modes is one restyle.
 

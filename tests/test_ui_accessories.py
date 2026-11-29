@@ -68,3 +68,24 @@ def test_a_theme_switch_keeps_the_accessory(harness: Harness) -> None:
 
 def test_there_is_a_button_for_every_corner(harness: Harness) -> None:
     assert set(harness.window.picker.accessories.corner_buttons) == set(CORNERS)
+
+
+def test_the_picked_style_stays_picked_through_a_look_change(harness: Harness) -> None:
+    picker = harness.window.picker
+    picker.choose(picker.cards[5])
+    picked = picker.cards[5].choice.recipe
+    _pick(harness, "star", "top-left")
+    chosen = picker.chosen
+    assert chosen is not None
+    assert chosen.choice.recipe == picked
+    assert chosen.choice.accessory == "star"
+
+
+def test_clicking_the_current_pick_redraws_nothing(harness: Harness) -> None:
+    _pick(harness, "heart")
+    bar = harness.window.picker.accessories
+    redraws: list[None] = []
+    bar.changed.connect(lambda: redraws.append(None))
+    bar.chips["heart"].click()
+    bar.corner_buttons[bar.corner].click()
+    assert redraws == []

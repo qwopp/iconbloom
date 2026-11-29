@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.taskbar import TaskbarChoice, TaskbarService
-from app.ui.controls import make_button
+from app.ui.controls import make_button, make_toggle
 from app.ui.jobs import JobRunner
 from app.ui.widgets import to_qimage
 from engine.taskbar import BarSpec, Look, SearchMode, gradient_wallpaper, looks, render_preview
@@ -211,11 +211,7 @@ class TaskbarPage(QWidget):
         return label
 
     def _tab(self, text: str) -> QPushButton:
-        button = QPushButton(text)
-        button.setObjectName("tab")
-        button.setCheckable(True)
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
-        return button
+        return make_toggle(QPushButton, text, "tab")
 
     # ---- state --------------------------------------------------------------------
 

@@ -11,8 +11,8 @@ from dataclasses import asdict, dataclass, fields
 from datetime import UTC, datetime
 from pathlib import Path
 
-from engine.recipes import CORNERS, NO_ACCESSORY, RENDER_VERSION, Accessory
-from platform_win.fileio import write_json
+from engine.recipes import CORNERS, FACE_ASSET, NO_ACCESSORY, RENDER_VERSION, Accessory
+from platform_win.fileio import known_fields, write_json
 from platform_win.shortcuts import slug_of
 
 log = logging.getLogger(__name__)
@@ -65,12 +65,10 @@ class Choice:
         """Part of the generated .ico name; differs whenever the picture would."""
         # "-" never appears in an id (a-z, 0-9 and _ only), so no two looks share a tag.
         style = f"{self.theme}-{self.recipe}" + (f"-s{self.seed}" if self.seed else "")
-        for accessory in self.decorations or ():
-            style += f"-a{accessory.asset}"
-            if accessory.in_corner:
-                style += "_" + accessory.corner.replace("-", "")
-        if self.decorations == ():
-            style += f"-a{NO_ACCESSORY}"
+        if self.accessory is not None:
+            style += f"-a{self.accessory}"
+            if self.accessory not in (NO_ACCESSORY, FACE_ASSET):
+                style += "_" + self.corner.replace("-", "")  # a corner's "-" would split it
         if self.color is not None:
             style += f"-c{self.color.removeprefix('#').lower()}"
         if self.custom_image is None:
@@ -112,8 +110,9 @@ class ChoiceStore:
         return self._by_slug.get(slug)
 
     def rename(self, old: str, new: str) -> None:
-        """Keep ``old``'s choice, own image and drawn version under ``new`` from now on.
-        For an app whose key changed because an update moved its program."""
+        """Keep ``old``'s choice, own image and drawn version under ``new`` from now on,
+        for an app whose key changed (an update moved its program, or its links were
+        joined into one app)."""
         choice = self._choices.pop(old, None)
         if choice is None:
             return
@@ -169,9 +168,7 @@ class ChoiceStore:
             if raw.get("version") != CHOICES_VERSION:
                 raise ValueError("unknown version")
             # Fields a newer version added are left out, so its file still loads here.
-            choices = {
-                k: Choice(**{f: v[f] for f in _FIELDS if f in v}) for k, v in raw["choices"].items()
-            }
+            choices = {k: Choice(**known_fields(Choice, v)) for k, v in raw["choices"].items()}
             skipped = set(raw["skipped"])
             drawn = {str(k): int(v) for k, v in raw.get("drawn", {}).items()}
             if "images" in raw:

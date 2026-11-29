@@ -56,6 +56,19 @@ class Styles:
             raise ValueError(f"rendering {choice.file_tag} needs the original icon")
         return self.picture(choice, prepared), self.picture(choice, prepared, simplified=True)
 
+    def check(self, choice: Choice) -> None:
+        """Fail now, rather than halfway through drawing, if the choice names a theme,
+        style, color or drawing that doesn't exist (ThemeError, KeyError, ValueError or
+        RecipeError, each saying which)."""
+        if choice.as_is:
+            return
+        theme = self.theme(choice.theme)
+        theme.recipe(choice.recipe)
+        if choice.color is not None:
+            parse_hex(choice.color)
+        for accessory in choice.decorations or ():
+            accessory.step(theme)
+
     def picture(
         self, choice: Choice, icon: Image.Image, *, simplified: bool = False
     ) -> Image.Image:
