@@ -17,6 +17,7 @@ from engine import ops
 from engine.recipes import (
     ID_PATTERN,
     NO_ACCESSORY,
+    PAPER,
     Json,
     Recipe,
     RecipeError,
@@ -169,7 +170,8 @@ def _build(theme_id: str, folder: Path, raw: Json, library: Mapping[str, dict[st
 
 
 def with_standard_names(palette: Mapping[str, ops.RGB]) -> dict[str, ops.RGB]:
-    """Fill in any of the seven standard names a theme left out, as shades of ``main``.
+    """Fill in any of the standard names a theme left out, as shades of ``main`` (and
+    white for ``paper``).
 
     The library recipes and the Taskbar page use those names, so a theme that only
     picks one color still gets every style.
@@ -185,6 +187,9 @@ def with_standard_names(palette: Mapping[str, ops.RGB]) -> dict[str, ops.RGB]:
         "accent": ops.mix(main, white, 0.25),
         "accent2": ops.mix(main, (255, 190, 150), 0.5),
         "cream": ops.mix(main, white, 0.88),
+        # The "white" of outlines, highlights and white-on-a-tile icons: a warm theme
+        # can make it an off-white.
+        PAPER: white,
     }
     given = dict(palette)
     # "accent2" was called "peach" before 0.12, though few themes made it peach: a

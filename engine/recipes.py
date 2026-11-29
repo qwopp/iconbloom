@@ -30,6 +30,8 @@ type ParamKind = Literal["color", "colors", "asset", "number", "bool", "choice"]
 type Json = str | int | float | bool | list[Json] | dict[str, Json] | None
 
 AUTO_COLOR = "auto"
+# The palette name for a theme's white (outlines, highlights); white unless it says.
+PAPER = "paper"
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Bumped whenever the same choice would come out looking different (sizing, an op's
 # look), so icons drawn before can be offered a redraw. 2: sized like the original.
@@ -118,7 +120,7 @@ OPS: Mapping[str, OpDef] = {
             "shadow": Param("bool", True),
             "outline": Param("color"),
             "pattern": Param("choice", choices=ops.PATTERNS),
-            "pattern_color": Param("color", "#FFFFFF"),
+            "pattern_color": Param("color", "paper"),
             "rim": Param("bool", True),
         },
     ),
@@ -127,7 +129,7 @@ OPS: Mapping[str, OpDef] = {
         ops.sticker_outline,
         {
             "thickness": Param("number", 10.0, low=1, high=24),
-            "color": Param("color", "#FFFFFF"),
+            "color": Param("color", "paper"),
             "shadow": Param("bool", True),
         },
     ),
@@ -417,7 +419,9 @@ class _Resolver:
         name = str(value)
         if name == AUTO_COLOR:
             if self._auto is None:
-                self._auto = analyze.nearest_shade(self._icon, self._theme.palette)
+                # "paper" is the theme's white, not one of its shades to match an icon to.
+                shades = {k: v for k, v in self._theme.palette.items() if k != PAPER}
+                self._auto = analyze.nearest_shade(self._icon, shades)
             return self._auto
         if name in self._theme.palette:
             return self._theme.palette[name]
