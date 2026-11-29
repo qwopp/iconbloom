@@ -123,11 +123,6 @@ QComboBox QAbstractItemView {
     border: 1px solid @border;
 }
 
-QSplitter::handle {
-    background: transparent;
-    width: 12px;
-}
-
 QScrollBar:vertical {
     background: transparent;
     width: 10px;
@@ -171,7 +166,7 @@ QPushButton#tab {
     background: transparent;
     border: 2px solid transparent;
     border-radius: 12px;
-    padding: 4px 10px;
+    padding: 4px 8px;
     font-weight: 600;
     color: @muted;
 }

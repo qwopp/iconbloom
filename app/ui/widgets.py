@@ -28,6 +28,8 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
+    QLayoutItem,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -200,6 +202,10 @@ class PreviewCard(QFrame):
     activated = Signal(object)
     hovered = Signal(object, bool)
 
+    # Every card is this wide (the picture, the margins and the 2 px border), so a row
+    # of them has a known width; a long name wraps instead of widening its column.
+    WIDTH = PREVIEW_PX + 2 * 10 + 2 * 2
+
     def __init__(
         self, choice: Choice, label: str, image: QImage, parent: QWidget | None = None
     ) -> None:
@@ -210,6 +216,7 @@ class PreviewCard(QFrame):
         self.setObjectName("previewCard")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("selected", False)
+        self.setFixedWidth(self.WIDTH)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 8)
         layout.setSpacing(6)
@@ -220,6 +227,7 @@ class PreviewCard(QFrame):
         caption = QLabel(label)
         caption.setObjectName("cardCaption")
         caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        caption.setWordWrap(True)
         layout.addWidget(caption)
 
     def set_selected(self, selected: bool) -> None:
@@ -248,3 +256,83 @@ class PreviewCard(QFrame):
     def leaveEvent(self, event: QEvent) -> None:
         self.hovered.emit(self, False)
         super().leaveEvent(event)
+
+
+class FlowLayout(QLayout):
+    """Lays its items out left to right, starting a new row when one is full (after
+    Qt's flow layout example). Its minimum width is its widest item, so what it holds
+    never decides how wide its panel must be."""
+
+    def __init__(self, parent: QWidget | None = None, spacing: int = 4) -> None:
+        super().__init__(parent)
+        self._items: list[QLayoutItem] = []
+        self._gap = spacing
+
+    @override
+    def addItem(self, arg__1: QLayoutItem) -> None:
+        self._items.append(arg__1)
+
+    @override
+    def count(self) -> int:
+        return len(self._items)
+
+    @override
+    def itemAt(self, index: int) -> QLayoutItem:
+        # Qt asks one past the end and expects nullptr.
+        return self._items[index] if 0 <= index < len(self._items) else None  # pyright: ignore[reportReturnType]
+
+    @override
+    def takeAt(self, index: int) -> QLayoutItem:
+        return self._items.pop(index) if 0 <= index < len(self._items) else None  # pyright: ignore[reportReturnType]
+
+    @override
+    def expandingDirections(self) -> Qt.Orientation:
+        return Qt.Orientation(0)
+
+    @override
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    @override
+    def heightForWidth(self, arg__1: int) -> int:
+        return self._arrange(QRect(0, 0, arg__1, 0), move=False)
+
+    @override
+    def setGeometry(self, arg__1: QRect) -> None:
+        super().setGeometry(arg__1)
+        self._arrange(arg__1, move=True)
+
+    @override
+    def sizeHint(self) -> QSize:
+        # Everything on one row, when there's room.
+        width = sum(item.sizeHint().width() for item in self._items)
+        width += self._gap * max(len(self._items) - 1, 0)
+        height = max((item.sizeHint().height() for item in self._items), default=0)
+        margins = self.contentsMargins()
+        return QSize(
+            width + margins.left() + margins.right(), height + margins.top() + margins.bottom()
+        )
+
+    @override
+    def minimumSize(self) -> QSize:
+        size = QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        margins = self.contentsMargins()
+        return size + QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
+
+    def _arrange(self, rect: QRect, *, move: bool) -> int:
+        """Place the items in ``rect`` (when ``move``) and return the height they take."""
+        margins = self.contentsMargins()
+        area = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
+        x, y, row_height = area.x(), area.y(), 0
+        for item in self._items:
+            hint = item.sizeHint()
+            if x > area.x() and x + hint.width() > area.right() + 1:
+                x, y = area.x(), y + row_height + self._gap
+                row_height = 0
+            if move:
+                item.setGeometry(QRect(QPoint(x, y), hint))
+            x += hint.width() + self._gap
+            row_height = max(row_height, hint.height())
+        return y + row_height - rect.y() + margins.bottom()

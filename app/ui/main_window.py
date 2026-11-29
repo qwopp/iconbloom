@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import override
 
 from PIL import Image
-from PySide6.QtCore import QSignalBlocker, Qt, QTimer
-from PySide6.QtGui import QAction, QCloseEvent, QGuiApplication, QIcon
+from PySide6.QtCore import QEvent, QObject, QSignalBlocker, QSize, Qt, QTimer
+from PySide6.QtGui import QAction, QCloseEvent, QGuiApplication, QIcon, QResizeEvent
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
-    QSplitter,
     QStackedWidget,
     QToolButton,
     QVBoxLayout,
@@ -37,7 +36,7 @@ from app.ui.controls import count, guarded, make_button, without_arguments
 from app.ui.jobs import JobRunner
 from app.ui.notice import NoticeBar
 from app.ui.shortcut_list import ShortcutList
-from app.ui.style_picker import StylePicker
+from app.ui.style_picker import PREVIEW_COLUMNS, StylePicker
 from app.ui.taskbar_page import TaskbarPage
 from app.ui.update_flow import UpdateFlow
 from app.updates import Updater
@@ -128,14 +127,10 @@ class MainWindow(QMainWindow):
         outer.setSpacing(12)
         outer.addLayout(self._build_top_bar(theme_id))
         outer.addWidget(self.notice)
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.addWidget(self.shortcuts)
-        splitter.addWidget(self.picker)
-        splitter.setStretchFactor(0, 2)
-        splitter.setStretchFactor(1, 3)
+        self.panels = Panels(self.shortcuts, self.picker)
         # The Taskbar page is made the first time it's opened, so starting stays quick.
         self.pages = QStackedWidget()
-        self.pages.addWidget(splitter)
+        self.pages.addWidget(self.panels)
         self.taskbar_page: TaskbarPage | None = None
         outer.addWidget(self.pages, 1)
         self.setCentralWidget(root)
@@ -796,3 +791,68 @@ def _merged(reports: Iterable[ChangeReport]) -> ChangeReport:
     for report in reports:
         merged.extend(report)
     return merged
+
+
+class Panels(QWidget):
+    """The icon list beside the style picker.
+
+    The list is always a whole number of tile columns wide, from two to four as the
+    window grows, and the picker gets the rest. There's no divider to drag, so neither
+    side can be squeezed shut.
+    """
+
+    GAP = 12
+    MAX_COLUMNS = 4
+
+    def __init__(
+        self, shortcuts: ShortcutList, picker: StylePicker, parent: QWidget | None = None
+    ) -> None:
+        super().__init__(parent)
+        self._shortcuts = shortcuts
+        self._picker = picker
+        self.columns = 0
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(self.GAP)
+        layout.addWidget(shortcuts)
+        layout.addWidget(picker, 1)
+        shortcuts.installEventFilter(self)
+        self._fit(self.width())
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        # From the fewest columns, not the current ones (the list's fixed width), so a
+        # window that showed four columns can still be made narrower.
+        hint = super().minimumSizeHint()
+        least = self._shortcuts.width_for(self._shortcuts.least_columns())
+        return QSize(least + self.GAP + self._picker.minimumWidth(), hint.height())
+
+    @override
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit(event.size().width())
+
+    @override
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # The tabs' counts change after a scan, which can change the fewest columns the
+        # list needs; the list hears about it, not this widget.
+        if watched is self._shortcuts and event.type() == QEvent.Type.LayoutRequest:
+            self._fit(self.width())
+        return False
+
+    def _fit(self, width: int) -> None:
+        # Measured each time rather than once: the stylesheet changes scrollbar sizes.
+        self._picker.setMinimumWidth(self._picker.cards_width())
+        columns = self._shortcuts.least_columns()
+        # As the window grows, each side takes a turn, so neither leaves the other cramped:
+        # the list to three columns, the styles to four per row, the list to four.
+        # Anything wider goes to the styles.
+        for tiles, previews in ((3, PREVIEW_COLUMNS), (3, 4), (self.MAX_COLUMNS, 4)):
+            needed = (
+                self._shortcuts.width_for(tiles) + self.GAP + self._picker.cards_width(previews)
+            )
+            if needed <= width:
+                columns = max(columns, tiles)
+        if columns != self.columns:
+            self.columns = columns
+            self._shortcuts.setFixedWidth(self._shortcuts.width_for(columns))
