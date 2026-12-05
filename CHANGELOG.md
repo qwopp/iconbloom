@@ -6,6 +6,8 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-05
+
 ### Added
 
 - **Christmas theme:** cranberry red with holly green, gold and snow white. Its first style
@@ -368,7 +370,8 @@ First release.
 - Opt-in update check, off by default.
 - Per-user installer and portable zip, with SHA-256 checksums.
 
-[Unreleased]: https://github.com/qwopp/iconbloom/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/qwopp/iconbloom/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/qwopp/iconbloom/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/qwopp/iconbloom/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/qwopp/iconbloom/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/qwopp/iconbloom/compare/v0.10.0...v0.11.0
