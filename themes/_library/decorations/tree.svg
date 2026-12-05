@@ -13,6 +13,7 @@
     <circle cx="128" cy="188" r="10"/>
     <circle cx="166" cy="180" r="10"/>
   </g>
-  <path d="M128 12 L134.5 29.1 L152.7 30 L138.5 41.4 L143.3 59 L128 49 L112.7 59 L117.5 41.4 L103.3 30 L121.5 29.1 Z"
-        fill="{accent}" stroke="{outline}" stroke-width="8" stroke-linejoin="round"/>
+  <!-- star.svg's star, a quarter size, on top -->
+  <path d="M128.0 30.0 L157.4 97.5 L230.7 104.6 L175.6 153.5 L191.5 225.4 L128.0 188.0 L64.5 225.4 L80.4 153.5 L25.3 104.6 L98.6 97.5 Z" transform="translate(128 38) scale(0.26) translate(-128 -128)"
+        fill="{accent}" stroke="{outline}" stroke-width="31" stroke-linejoin="round"/>
 </svg>

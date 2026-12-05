@@ -34,8 +34,9 @@ def test_bundled_themes_offer_every_drawing(theme_id: str) -> None:
 
 
 def test_new_decorations_exist() -> None:
-    assert {"star", "flower", "cloud", "moon", "leaf", "sun"} <= set(TEMPLATES)
-    assert {"snowflake", "candy_cane", "ornament", "holly", "tree"} <= set(TEMPLATES)
+    new = {"star", "flower", "cloud", "moon", "leaf", "sun"}
+    christmas = {"snowflake", "candy_cane", "ornament", "holly", "tree"}
+    assert new | christmas <= set(TEMPLATES)
 
 
 @pytest.mark.parametrize("theme_id", list_themes())

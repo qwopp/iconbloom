@@ -7,7 +7,7 @@
       <path d="M30 -9 L56 -16" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
     </g>
   </defs>
-  <use href="#leaf" transform="translate(128 128) rotate(142) scale(1 -1)"/>
+  <use href="#leaf" transform="translate(128 128) scale(-1 1) rotate(38)"/>
   <use href="#leaf" transform="translate(128 128) rotate(38)"/>
   <g fill="{fill}" stroke="{outline}" stroke-width="9">
     <circle cx="106" cy="136" r="21"/>
