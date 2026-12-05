@@ -62,7 +62,7 @@
      "ops": [{"op": "tint", "stops": ["ink", "main", "light"]},
              {"op": "glow", "color": "accent2", "strength": 0.85},
              {"op": "badge", "asset": ["star", "ornament"], "corner": "bottom-right", "scale": 0.38}]},
-    {"id": "plaid_christmas", "label": "Plaid + holly", "family": "pattern",
+    {"id": "gingham_christmas", "label": "Plaid + holly", "family": "pattern",
      "ops": [{"op": "tile", "fill": "cream", "pattern": "gingham", "pattern_color": ["main", "accent"], "scale": 0.66},
              {"op": "badge", "asset": ["holly", "candy_cane"], "corner": ["top-right", "top-left"], "scale": 0.4, "rotation": 10}]},
     {"use": "soft_tint", "label": "Soft tint"},
