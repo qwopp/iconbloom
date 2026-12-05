@@ -8,6 +8,8 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ### Added
 
+- **Christmas theme:** cranberry red with holly green, gold and snow white. Its first style
+  makes every icon red.
 - Five Christmas drawings, a snowflake, candy cane, ornament, holly and a little tree, offered
   as accessories in every theme.
 
