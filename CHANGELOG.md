@@ -6,6 +6,11 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Five Christmas drawings, a snowflake, candy cane, ornament, holly and a little tree, offered
+  as accessories in every theme.
+
 ## [0.12.0] - 2026-11-28
 
 ### Added

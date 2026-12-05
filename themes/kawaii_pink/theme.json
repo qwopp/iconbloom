@@ -37,7 +37,12 @@
     "maple": "maple.png",
     "acorn": "acorn.png",
     "bolt": "bolt.png",
-    "ring": "ring.png"
+    "ring": "ring.png",
+    "snowflake": "snowflake.png",
+    "candy_cane": "candy_cane.png",
+    "ornament": "ornament.png",
+    "holly": "holly.png",
+    "tree": "tree.png"
   },
   "recipes": [
     "pastel_recolor",
