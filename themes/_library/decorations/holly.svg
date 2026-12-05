@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <g id="leaf">
+      <path d="M0 0 Q14 -4 24 -22 Q38 -16 52 -32 Q67 -20 82 -30 Q92 -13 106 -16 Q110 -3 124 0 Q110 3 106 16 Q92 13 82 30 Q67 20 52 32 Q38 16 24 22 Q14 4 0 0 Z"
+            fill="{deep}" stroke="{outline}" stroke-width="10" stroke-linejoin="round"/>
+      <path d="M6 0 L112 0" fill="none" stroke="{outline}" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+      <path d="M30 -9 L56 -16" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+    </g>
+  </defs>
+  <use href="#leaf" transform="translate(128 128) scale(-1 1) rotate(38)"/>
+  <use href="#leaf" transform="translate(128 128) rotate(38)"/>
+  <g fill="{fill}" stroke="{outline}" stroke-width="9">
+    <circle cx="106" cy="136" r="21"/>
+    <circle cx="150" cy="136" r="21"/>
+    <circle cx="128" cy="112" r="21"/>
+  </g>
+  <g fill="#FFFFFF" opacity="0.85">
+    <circle cx="99" cy="129" r="6"/>
+    <circle cx="143" cy="129" r="6"/>
+    <circle cx="121" cy="105" r="6"/>
+  </g>
+</svg>
