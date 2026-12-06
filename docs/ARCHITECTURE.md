@@ -62,7 +62,8 @@ load and are tested on any OS.
   styling one creates a desktop shortcut, `explorer.exe shell:AppsFolder\<app id>` carrying
   the app's id, which the person pins (Windows lets only them). When they pin it, Windows
   copies it into the taskbar folder. Revert gives that copy the app's own icon, saved
-  beside the data folder, because clearing the icon would show a folder.
+  beside the data folder, because clearing the icon would show a folder. `open_apps_folder`
+  opens that folder for the person, to drag out a fresh shortcut.
 - `ini.py`: edits `.url` and `desktop.ini` files line by line, keeping everything else.
 - `extract.py`: gets the original icon at full size. It reads the shortcut's icon location
   first (including system icons that moved to `SystemResources\*.mun`), then the target

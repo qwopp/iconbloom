@@ -270,6 +270,7 @@ def test_every_button_works_when_clicked(harness: Harness, say_yes: None) -> Non
         action.trigger()
         harness.settle()
     assert harness.refreshes == 1
+    assert harness.apps_folder_opens == 1
 
 
 def test_one_change_at_a_time(

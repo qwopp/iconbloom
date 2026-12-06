@@ -14,7 +14,7 @@ from app.taskbar import TaskbarService
 from platform_win import taskbar as tb
 from platform_win.backup import TaskbarBackup
 from platform_win.elevate import ElevationDeclinedError
-from platform_win.extract import SHARP_MIN, ExtractedIcon
+from platform_win.extract import SHARP_MIN, ExtractedIcon, ExtractionError
 from platform_win.item_io import FileStateIO, FolderIO, ItemRouter, UrlFileIO
 from platform_win.paths import AppPaths
 from platform_win.shell_icons import RECYCLE_BIN, WINDOWS_ICONS, RegValue, WindowsIconIO
@@ -282,6 +282,8 @@ class FakeDesktop:
         self._icons = dict(icons or {})
         self._default = default
         self._unreadable = set(unreadable)
+        # Every item the extractor was asked about, in order.
+        self.extracted: list[Path] = []
 
     def _start_keeper(self) -> None:
         self.keeper_starts += 1
@@ -368,6 +370,9 @@ class FakeDesktop:
         self, icon: IconLocation, target: str, shortcut: Path, *, use_shell: bool = True
     ) -> ExtractedIcon:
         """Stand-in extractor: the sample icon for the app, labelled with where it came from."""
+        self.extracted.append(shortcut)
+        if not icon.path and not target and not use_shell:
+            raise ExtractionError("the shortcut names no icon and no target")  # as the real one
         # Store apps have no target; the shell is asked for "shell:AppsFolder\<id>".
         app = PureWindowsPath(target).stem or str(shortcut).rpartition("\\")[2]
         if app in self._unreadable:

@@ -23,7 +23,7 @@ from app.choices import Choice
 from app.service import IconService
 from app.ui.accessory_bar import AccessoryBar
 from app.ui.color_button import ColorButton
-from app.ui.controls import count, make_button
+from app.ui.controls import count, make_button, without_arguments
 from app.ui.jobs import JobRunner
 from app.ui.widgets import PreviewCard, SizePopup, clear_layout, pixmap_at, to_qimage
 from engine import analyze, ops
@@ -74,6 +74,8 @@ class StylePicker(QWidget):
     chosen_changed = Signal()
     # A style was double-clicked: apply it straight away.
     activated = Signal()
+    # The "Apps folder" link, shown when an app's icon can't be read.
+    apps_folder_wanted = Signal()
 
     def __init__(
         self, service: IconService, jobs: JobRunner, theme: Theme, parent: QWidget | None = None
@@ -123,6 +125,17 @@ class StylePicker(QWidget):
         self.detail_label.setWordWrap(True)
         names.addWidget(self.name_label)
         names.addWidget(self.detail_label)
+        # A link of its own, so app names in the detail line are never read as markup.
+        self.apps_folder_link = QLabel(
+            'Delete this shortcut and drag the app out of the <a href="apps">Apps folder</a> '
+            "to make a fresh one."
+        )
+        self.apps_folder_link.setObjectName("detail")
+        self.apps_folder_link.setWordWrap(True)
+        self.apps_folder_link.setTextFormat(Qt.TextFormat.RichText)
+        self.apps_folder_link.linkActivated.connect(without_arguments(self.apps_folder_wanted.emit))
+        self.apps_folder_link.hide()
+        names.addWidget(self.apps_folder_link)
         header.addLayout(names, 1)
         self.shuffle_button = make_button(
             "Shuffle", "secondary", "Try different shades, positions and decorations", self.shuffle
@@ -259,6 +272,7 @@ class StylePicker(QWidget):
 
     def show_message(self, text: str) -> None:
         self.detail_label.setText(text)
+        self.apps_folder_link.hide()
 
     def show_group(self, target: ShortcutGroup) -> None:
         self._target = target
@@ -359,6 +373,7 @@ class StylePicker(QWidget):
 
         self._token += 1
         token = self._token
+        self.apps_folder_link.hide()
         self._jobs.start(
             work,
             on_done=lambda result: self._on_previews(token, result),
@@ -380,6 +395,10 @@ class StylePicker(QWidget):
     def _on_preview_failed(self, token: int, message: str) -> None:
         if token == self._token:
             self.detail_label.setText(f"Couldn't read this app's icon: {message}")
+            # Only a .lnk shortcut can be made again from the Apps folder.
+            target = self._target
+            shortcut = target is not None and target.primary.kind is ItemKind.SHORTCUT
+            self.apps_folder_link.setVisible(shortcut)
 
     # ---- cards --------------------------------------------------------------
 

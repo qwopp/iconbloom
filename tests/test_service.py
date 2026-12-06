@@ -13,7 +13,7 @@ from app.service import DECLINED_REASON, SHARED_REASON, IconService, Status
 from engine.recipes import RENDER_VERSION
 from engine.themes import DEFAULT_THEME
 from platform_win.backup import BackupCorruptError
-from platform_win.shortcuts import IconLocation, ShortcutGroup, normalize_path
+from platform_win.shortcuts import IconLocation, ShortcutGroup, link_key, normalize_path, slug_of
 from tests.conftest import load_sample
 from tests.fakes import FakeDesktop, group
 
@@ -461,6 +461,43 @@ def test_without_a_saved_picture_the_backup_location_is_used(env: FakeDesktop) -
         saved.unlink()
     original = service.original_icon(group(service, "Paint"))
     assert original.source == r"C:\Apps\paint.ico"  # no "(shell allowed)": Windows would show ours
+
+
+# What the shell calls an app dragged out of the Apps folder: its bare id.
+XBOX = "Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App"
+
+
+def test_a_styled_link_to_a_shell_item_without_its_picture_asks_the_shell(
+    env: FakeDesktop,
+) -> None:
+    # Dragged out of the Apps folder, a link names no icon and no target, so its
+    # recorded original is "nothing there"; the shell item still draws the original.
+    env.link_io.create(env.desktop / "Xbox.lnk", "", shell_target=XBOX)
+    service = env.service()
+    service.apply(group(service, "Xbox"), CHOICE)
+    for saved in env.paths.original_icons.iterdir():
+        saved.unlink()
+    env.extracted.clear()
+    original = service.original_icon(group(service, "Xbox"))
+    assert env.extracted == [Path("shell:AppsFolder\\" + XBOX)]
+    assert original.source.endswith("(shell allowed)")
+
+
+def test_the_saved_picture_is_found_after_the_apps_key_changed(env: FakeDesktop) -> None:
+    lnk = env.desktop / "Xbox.lnk"
+    env.link_io.create(lnk, "", shell_target=XBOX)
+    service = env.service()
+    service.apply(group(service, "Xbox"), CHOICE)
+    # As if it had been styled under an older key: the choice moves, the picture doesn't.
+    themed = group(service, "Xbox")
+    old_slug = slug_of(link_key(themed.primary))
+    for saved in env.paths.original_icons.iterdir():
+        saved.rename(saved.with_stem(old_slug))
+    ico = Path(themed.primary.info.icon.path)
+    old_ico = ico.rename(ico.with_name(ico.name.replace(themed.slug, old_slug)))
+    env.link_io.set_icon(lnk, IconLocation(str(old_ico), 0))
+    original = service.original_icon(group(service, "Xbox"))
+    assert original.source == "saved original"
 
 
 def test_custom_image_round_trip(env: FakeDesktop, tmp_path: Path) -> None:

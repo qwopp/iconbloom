@@ -63,6 +63,7 @@ class MainWindow(QMainWindow):
         hard_refresh: Callable[[], None],
         updater: Updater | None = None,
         wallpaper: Callable[[], Image.Image | None] = lambda: None,
+        apps_folder: Callable[[], None] = lambda: None,
     ) -> None:
         super().__init__()
         self.service = service
@@ -70,6 +71,7 @@ class MainWindow(QMainWindow):
         self.jobs = JobRunner(self)
         self._hard_refresh = hard_refresh
         self._wallpaper = wallpaper
+        self._apps_folder = apps_folder
         self._theme_names = service.styles.theme_names()
         theme, broken = self._first_working_theme()
         self._theme_id = theme.id
@@ -208,6 +210,11 @@ class MainWindow(QMainWindow):
             action.setToolTip(tip)
             action.triggered.connect(without_arguments(slot))
             self.change_actions.append(action)
+        self.apps_folder_action = self.more_menu.addAction("Open the Apps folder")
+        self.apps_folder_action.setToolTip(
+            "Every app on this PC. Drag one onto your desktop to make a shortcut to style"
+        )
+        self.apps_folder_action.triggered.connect(without_arguments(self.open_apps_folder))
         self.more_menu.addSeparator()
         self.sign_in_action = self.more_menu.addAction("Fix reset icons automatically")
         self.sign_in_action.setCheckable(True)
@@ -263,6 +270,7 @@ class MainWindow(QMainWindow):
         self.shortcuts.scanned.connect(self._on_scanned)
         self.picker.chosen_changed.connect(self._update_actions)
         self.picker.activated.connect(self.apply_chosen)
+        self.picker.apps_folder_wanted.connect(self.open_apps_folder)
         picker = self.picker
         picker.own_image_button.clicked.connect(without_arguments(self.use_own_image))
         picker.revert_button.clicked.connect(without_arguments(self.revert_selected))
@@ -681,6 +689,9 @@ class MainWindow(QMainWindow):
             lambda report: self._say(f"Reapplied {count(report.changed, 'icon')}"),
             reload=True,
         )
+
+    def open_apps_folder(self) -> None:
+        guarded(self, self._apps_folder)
 
     def refresh_icons(self) -> None:
         if not self._idle():

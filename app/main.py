@@ -56,6 +56,7 @@ def run_window(paths: AppPaths) -> int:
 
     from app.ui.main_window import MainWindow
     from platform_win.refresh import hard_refresh
+    from platform_win.store_apps import open_apps_folder
     from platform_win.wallpaper import current_wallpaper
 
     app = QApplication(sys.argv)
@@ -72,7 +73,12 @@ def run_window(paths: AppPaths) -> int:
             "until this file is fixed or restored.",
         )
         return 2
-    window = MainWindow(service, hard_refresh=hard_refresh, wallpaper=current_wallpaper)
+    window = MainWindow(
+        service,
+        hard_refresh=hard_refresh,
+        wallpaper=current_wallpaper,
+        apps_folder=open_apps_folder,
+    )
     window.show()
     log.info("window shown")
     return app.exec()

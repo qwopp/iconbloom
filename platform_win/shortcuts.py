@@ -50,8 +50,10 @@ class ItemKind(StrEnum):
 
 # Windows' own name for a shell object such as the Recycle Bin: "::{CLSID}".
 WINDOWS_ICON_PREFIX = "::{"
+# Windows' folder of every app on the PC.
+APPS_FOLDER = "shell:AppsFolder"
 # How Explorer names a Store app: "shell:AppsFolder\\<package>!<app>".
-STORE_APP_PREFIX = "shell:AppsFolder\\"
+STORE_APP_PREFIX = APPS_FOLDER + "\\"
 # A Store app's id: "<name>_<13-character publisher id>!<app>". Desktop programs in the
 # Apps folder have other ids, sometimes a path that happens to contain "!" (osu!).
 _STORE_APP_ID = re.compile(r"[^\\/:!\s]+_[a-z0-9]{13}![^\\/:!\s]+", re.IGNORECASE)
@@ -111,6 +113,14 @@ class LinkInfo:
     # For a link to something that isn't a file (File Explorer, This PC...), where
     # target is empty: the shell's name for it, such as "::{52205FD8-...}".
     shell_target: str = ""
+
+    @property
+    def shell_item(self) -> str:
+        """``shell_target`` as a name the shell can find again. An app dragged out of the
+        Apps folder is named by its bare app id, which is only found with the prefix."""
+        if is_store_app_id(self.shell_target):
+            return STORE_APP_PREFIX + self.shell_target
+        return self.shell_target
 
     @property
     def store_app_id(self) -> str | None:

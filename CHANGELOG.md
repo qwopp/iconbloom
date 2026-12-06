@@ -6,6 +6,17 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **More → Open the Apps folder** lists every app on your PC. Drag one onto your desktop to
+  make a shortcut Iconbloom can style. When an app's icon can't be read, the window links
+  there too.
+
+### Fixed
+
+- A styled shortcut dragged out of the Apps folder, such as Xbox, could stop showing any
+  styles ("the shortcut names no icon and no target"). Iconbloom now finds its original icon.
+
 ## [0.13.0] - 2026-12-05
 
 ### Added
