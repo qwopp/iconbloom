@@ -59,15 +59,22 @@ class Harness:
         self.desktop = desktop
         self.qtbot = qtbot
         self.refreshes = 0
+        self.apps_folder_opens = 0
         # Text of every information/warning box the window tried to show.
         self.messages: list[str] = []
         self.updater = FakeUpdater()
         self.window = MainWindow(
-            desktop.service(), hard_refresh=self._hard_refresh, updater=self.updater
+            desktop.service(),
+            hard_refresh=self._hard_refresh,
+            updater=self.updater,
+            apps_folder=self._open_apps_folder,
         )
 
     def _hard_refresh(self) -> None:
         self.refreshes += 1
+
+    def _open_apps_folder(self) -> None:
+        self.apps_folder_opens += 1
 
     @property
     def service(self) -> IconService:
@@ -85,6 +92,11 @@ class Harness:
 
     def select(self, *names: str) -> None:
         """Click the first name, then ctrl-click the rest."""
+        self.select_without_waiting(*names)
+        self.wait_for_previews()
+
+    def select_without_waiting(self, *names: str) -> None:
+        """``select``, for when the previews won't come."""
         grid = self.window.shortcuts.grid
         rows = {
             self.window.shortcuts.model.item(r).text(): r
@@ -97,7 +109,6 @@ class Harness:
                 self.window.shortcuts.model.index(rows[name], 0),
                 QItemSelectionModel.SelectionFlag.Select,
             )
-        self.wait_for_previews()
 
     def strip_pictures(self) -> list[bool]:
         """For each icon in the multi-select strip: has its preview been drawn yet?"""

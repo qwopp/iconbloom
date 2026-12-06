@@ -322,18 +322,26 @@ class IconService:
             return self._store_app_icon(app_id)
         if not self.is_ours(icon):
             return self._extract(icon, primary.info.target, primary.path)
-        saved = self.styles.saved_original(target.slug)
-        if saved is not None:
-            return ExtractedIcon(saved, upscaled=False, source="saved original")
+        # Also under the slug it was styled with: its key may have changed since.
+        for slug in (target.slug, _slug_of_icon(icon.path)):
+            saved = self.styles.saved_original(slug)
+            if saved is not None:
+                return ExtractedIcon(saved, upscaled=False, source="saved original")
         if app_id is not None:
             return self._store_app_icon(app_id)
         entry = self.manifest.get(primary.path)
         icon = entry.original_icon if entry is not None else IconLocation()
+        if not icon.path and not primary.info.target and primary.info.shell_target:
+            return self._shell_item_icon(primary.info.shell_item)
         return self._extract(icon, primary.info.target, primary.path, use_shell=False)
 
     def _store_app_icon(self, app_id: str) -> ExtractedIcon:
-        # Explorer draws the app itself here, never our shortcut, so this is always the original.
-        return self._extract(IconLocation(), "", Path(STORE_APP_PREFIX + app_id))
+        return self._shell_item_icon(STORE_APP_PREFIX + app_id)
+
+    def _shell_item_icon(self, name: str) -> ExtractedIcon:
+        """What Explorer draws for a shell item (a Store app, File Explorer...). It draws
+        the item itself, never our shortcut, so this is always the original."""
+        return self._extract(IconLocation(), "", Path(name))
 
     def current_icon(self, target: ShortcutGroup) -> Image.Image:
         """What the shortcut shows right now: our .ico when themed, else the original."""

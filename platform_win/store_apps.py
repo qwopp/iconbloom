@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from platform_win.shortcuts import (
+    APPS_FOLDER,
     STORE_APP_PREFIX,
     IconLocation,
     LinkInfo,
@@ -141,6 +142,14 @@ def show_in_explorer(path: Path) -> None:
     subprocess.Popen(f'explorer.exe /select,"{path}"')
 
 
+def open_apps_folder() -> None:
+    """Open Windows' Apps folder, which lists every app on the PC. Dragging one out
+    makes a fresh desktop shortcut: the fix for one whose icon can't be read."""
+    import subprocess
+
+    subprocess.Popen([explorer_path(), APPS_FOLDER])
+
+
 def _apps_folder() -> list[StoreApp]:
     from win32com.propsys import pscon
     from win32com.shell import shell, shellcon
@@ -150,7 +159,7 @@ def _apps_folder() -> list[StoreApp]:
     ensure_com()
     # pywin32's stubs want a bind context where None is what the API takes.
     win: Any = shell
-    folder = win.SHCreateItemFromParsingName("shell:AppsFolder", None, win.IID_IShellItem)
+    folder = win.SHCreateItemFromParsingName(APPS_FOLDER, None, win.IID_IShellItem)
     items = folder.BindToHandler(None, win.BHID_EnumItems, win.IID_IEnumShellItems)
     apps: dict[str, StoreApp] = {}
     for item in items:

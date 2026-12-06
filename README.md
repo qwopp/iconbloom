@@ -19,7 +19,7 @@ Restyle your Windows desktop into one matching theme (cute, bold or minimal), on
 
 **Can it style the taskbar too?** Yes. Open **Taskbar** at the top to give it your theme's color, frosted glass and layout, with a live preview. It uses Windows' own settings, and **Revert** puts them back.
 
-**Store apps like Outlook or Game Bar?** Style them like any app. A themed copy appears on your desktop; right-click it and pin it to the taskbar in place of the old one (Windows lets only you pin).
+**Store apps like Outlook or Game Bar?** Style them like any app. A themed copy appears on your desktop; right-click it and pin it to the taskbar in place of the old one (Windows lets only you pin). **More → Open the Apps folder** lists every app; drag one onto your desktop for a shortcut to style.
 
 **"Windows protected your PC"?** Releases aren't code-signed yet. Click **More info → Run anyway**. Each release lists SHA-256 checksums to verify your download.
 
