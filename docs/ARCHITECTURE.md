@@ -67,7 +67,8 @@ load and are tested on any OS.
 - `ini.py`: edits `.url` and `desktop.ini` files line by line, keeping everything else.
 - `extract.py`: gets the original icon at full size. It reads the shortcut's icon location
   first (including system icons that moved to `SystemResources\*.mun`), then the target
-  executable. It falls back to the shell's own rendering, which covers Store apps.
+  executable. It falls back to the shell's own rendering, which covers Store apps, and cuts
+  away the outline the shell draws round an icon that has no large size.
 - `backup.py`: the manifest of originals (each item's saved state, where "nothing there"
   is a valid original). Writes are atomic, the previous generation is kept,
   and a damaged file is refused rather than overwritten. `TaskbarBackup` keeps the same

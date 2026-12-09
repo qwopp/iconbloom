@@ -3,15 +3,17 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from engine.ico import build_ico
 from platform_win.extract import (
+    _UNFRAMED_FILL,  # pyright: ignore[reportPrivateUsage]
     ExtractionError,
     extract_icon,
     largest_frame,
     read_icon_file,
     unpremultiply,
+    without_shell_frame,
 )
 from platform_win.shortcuts import IconLocation
 from tests.conftest import load_sample
@@ -155,3 +157,50 @@ def test_unpremultiply_leaves_straight_alpha_alone() -> None:
 def test_unpremultiply_makes_alphaless_bitmap_opaque() -> None:
     no_alpha = Image.new("RGBA", (2, 1), (200, 25, 0, 0))
     assert unpremultiply(no_alpha).getpixel((0, 0)) == (200, 25, 0, 255)
+
+
+def _small_icon_in(box: tuple[int, int, int, int], *, width: int) -> Image.Image:
+    """A 48 px icon in the middle of 256 px, inside an outline drawn over ``box``."""
+    image = Image.new("RGBA", (256, 256))
+    ImageDraw.Draw(image).rectangle(box, outline=(255, 255, 255, 77), width=width)
+    image.paste(load_sample("multicolor").resize((48, 48)), (104, 104))
+    return image
+
+
+def _framed_small_icon() -> Image.Image:
+    """What Explorer draws at 256 px for an icon whose largest frame is 32 px: the icon
+    at 48 px in the middle, inside a faint outline around the whole square."""
+    return _small_icon_in((1, 1, 254, 254), width=3)
+
+
+def test_shell_outline_around_a_small_icon_is_cut_away() -> None:
+    inner = without_shell_frame(_framed_small_icon())
+    assert inner is not None
+    assert inner.width == inner.height
+    box = inner.getchannel("A").getbbox()
+    assert box is not None
+    assert (box[2] - box[0]) / inner.width == pytest.approx(_UNFRAMED_FILL, abs=0.03)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        pytest.param(Image.new("RGBA", (256, 256), (1, 2, 3, 255)), id="edge to edge"),
+        pytest.param(load_sample("multicolor"), id="padded"),
+        pytest.param(Image.new("RGBA", (256, 256)), id="empty"),
+        pytest.param(_small_icon_in((0, 0, 255, 2), width=3), id="touches one edge"),
+    ],
+)
+def test_ordinary_icons_have_no_shell_outline(image: Image.Image) -> None:
+    assert without_shell_frame(image) is None
+
+
+def test_shell_small_icon_is_extracted_without_its_outline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "platform_win.extract.shell_image", lambda path, size=256: _framed_small_icon()
+    )
+    result = extract_icon(IconLocation(), "", tmp_path / "Ubuntu.lnk")
+    assert result.upscaled
+    assert result.image.width < 100

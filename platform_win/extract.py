@@ -34,6 +34,14 @@ logging.getLogger("icoextract").setLevel(logging.ERROR)
 SHARP_MIN = 128
 _PE_SUFFIXES = frozenset({".exe", ".dll", ".cpl", ".ocx", ".scr", ".mun", ".icl", ".sys"})
 _IMAGE_SUFFIXES = frozenset({".png", ".bmp"})
+# Explorer draws an icon that has no large frame at its own small size, inside a faint
+# outline around the whole square it was asked for. The outline stays within this share
+# of the edge (5 of 256 px, measured), with empty space between it and the icon.
+_FRAME_BAND = 1 / 32
+# How much of its square an icon cut out of that outline fills, like Explorer's own and
+# engine's CONTENT_FILL; ops.prepare does the real sizing, so this only has to stay below
+# ops.OUTPUT_FILL.
+_UNFRAMED_FILL = 0.78
 
 
 class ExtractionError(Exception):
@@ -92,7 +100,40 @@ def _from_file(path: Path, index: int) -> ExtractedIcon | None:
 
 
 def _from_shell(shortcut: Path) -> ExtractedIcon:
-    return ExtractedIcon(shell_image(shortcut), upscaled=False, source="shell")
+    image = shell_image(shortcut)
+    inner = without_shell_frame(image)
+    if inner is not None:
+        return ExtractedIcon(inner, max(inner.size) < SHARP_MIN, "shell, small icon")
+    return ExtractedIcon(image, upscaled=False, source="shell")
+
+
+def without_shell_frame(image: Image.Image) -> Image.Image | None:
+    """The icon inside Explorer's outline for a small icon, on a square of its own;
+    None when ``image`` has no such outline.
+
+    Left in, the outline counts as part of the icon, so the icon stays a speck in the
+    middle of every tile and style.
+    """
+    channel = image.getchannel("A")
+    alpha = np.asarray(channel)
+    band = max(1, round(min(image.size) * _FRAME_BAND))
+    inner = alpha[band:-band, band:-band]
+    if inner.size == 0 or not all(edge.any() for edge in _edges(alpha, band)):
+        return None
+    if any(edge.any() for edge in _edges(inner, band)):
+        return None  # the picture reaches the edge: a real icon, not an outline around one
+    box = channel.crop((band, band, image.width - band, image.height - band)).getbbox()
+    if box is None:
+        return None
+    left, top, right, bottom = (side + band for side in box)
+    half = max(right - left, bottom - top) / _UNFRAMED_FILL / 2
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    square = (round(cx - half), round(cy - half), round(cx + half), round(cy + half))
+    return image.crop(square)
+
+
+def _edges(alpha: np.ndarray, band: int) -> tuple[np.ndarray, ...]:
+    return alpha[:band], alpha[-band:], alpha[:, :band], alpha[:, -band:]
 
 
 def _mun_location(path: Path) -> Path | None:
