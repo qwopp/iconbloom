@@ -291,7 +291,6 @@ def test_one_change_at_a_time(
     window.apply_chosen()
     window.apply_chosen()
     window.revert_all()
-    window.clean_up()
     assert not window.picker.apply_button.isEnabled()
     assert not window.revert_all_button.isEnabled()
     assert not any(a.isEnabled() for a in window.change_actions)

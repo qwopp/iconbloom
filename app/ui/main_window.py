@@ -200,11 +200,6 @@ class MainWindow(QMainWindow):
                 self.refresh_icons,
                 "Clear Windows' icon cache and restart Explorer, for icons that look stale",
             ),
-            (
-                "Delete unused icon files",
-                self.clean_up,
-                "Remove icons Iconbloom made earlier that nothing uses any more",
-            ),
         ):
             action = self.more_menu.addAction(text)
             action.setToolTip(tip)
@@ -713,16 +708,6 @@ class MainWindow(QMainWindow):
 
         self.changes.run(
             "Refreshing Windows icons…", [], refresh, lambda _r: self._say("Icons refreshed")
-        )
-
-    def clean_up(self) -> None:
-        if not self._idle():
-            return
-        self.changes.run(
-            "Deleting unused icon files…",
-            [],
-            lambda _progress: self.service.cleanup(),
-            lambda report: self._say(f"Removed {count(report.removed, 'unused icon file')}"),
         )
 
     def _on_sign_in_toggled(self, on: bool) -> None:
