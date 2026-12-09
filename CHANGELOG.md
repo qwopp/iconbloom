@@ -8,7 +8,14 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ### Changed
 
-
+- **Reapply reset icons** and **More → Fix reset icons automatically** are now one checkbox,
+  **Fix reset icons automatically**, at the bottom of the window. Ticked, Iconbloom puts
+  back icons an app update reset moments after it happens and whenever it opens. It starts
+  unticked unless you had already ticked the More menu item, so tick it to keep icons
+  fixed when Iconbloom opens. The offer to fix icons automatically is gone with it.
+- Iconbloom opens on the theme you were last looking at, instead of always Kawaii Pink.
+- The notice after styling a taskbar icon now says **Refresh Windows icons…**, the same as
+  the More menu item it runs, instead of a second name for it.
 
 ### Removed
 
