@@ -17,6 +17,9 @@ All notable changes to Iconbloom are documented here. The format follows
   the Apps folder, showed as a speck in the list and in every style. It now fills its tile
   like the others. One you already styled keeps the small picture until you revert it and
   style it again.
+- Recolor styles left black and white icons, such as Notion's, exactly as they were, so
+  they stood out bright white next to everything else. They now take the theme's shades
+  too, keeping dark parts dark enough to read.
 
 ## [0.13.1] - 2026-12-05
 

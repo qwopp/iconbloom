@@ -246,10 +246,24 @@ def test_recolor_keeps_a_gradient_smooth() -> None:
     assert max(steps) <= 12
 
 
-def test_recolor_leaves_grays_neutral() -> None:
-    icon, _ = ops.prepare(Image.new("RGBA", (32, 32), (90, 90, 90, 255)))
-    r, g, b, _ = _px(ops.recolor(icon, stops=[PINK, LAVENDER]), (128, 128))
+def test_recolor_leaves_the_grays_of_a_colorful_icon_neutral() -> None:
+    img = Image.new("RGBA", (32, 32), (230, 40, 40, 255))
+    ImageDraw.Draw(img).rectangle((16, 0, 31, 31), fill=(90, 90, 90, 255))
+    icon, _ = ops.prepare(img)
+    r, g, b, _ = _px(ops.recolor(icon, stops=[PINK, LAVENDER]), (180, 128))
     assert max(r, g, b) - min(r, g, b) <= 2
+
+
+def test_recolor_paints_a_colorless_icon_and_keeps_it_readable() -> None:
+    img = Image.new("RGBA", (32, 32), (255, 255, 255, 255))
+    ImageDraw.Draw(img).rectangle((10, 10, 21, 21), fill=(0, 0, 0, 255))
+    icon, _ = ops.prepare(img)
+    out = ops.recolor(icon, stops=[PINK, LAVENDER, PEACH])
+    light, dark = _px(out, (40, 40)), _px(out, (128, 128))
+    for shade in (light, dark):
+        assert max(shade[:3]) - min(shade[:3]) > 20  # took the stops' color
+    # Pastel stops are all light; the dark part is taken deeper so the shape stays readable.
+    assert max(light[:3]) - max(dark[:3]) >= 0.45 * 255
 
 
 def test_recolor_needs_two_stops() -> None:

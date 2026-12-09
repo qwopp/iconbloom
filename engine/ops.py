@@ -55,6 +55,11 @@ _NEUTRAL_CHROMA = 0.05
 _FULL_CHROMA = 0.25
 _RECOLOR_SATURATION = 1.35
 _RECOLOR_LIFT = 0.4
+# An icon with color in fewer of its pixels than this has no hues to repaint (black and
+# white logos), so recolor paints it by lightness instead.
+_COLORLESS_SHARE = 0.03
+# The least difference in brightness between a colorless icon's darkest and lightest parts.
+_COLORLESS_CONTRAST = 0.5
 # remove_background: a plain plate behind a logo (a colored square or circle) is found
 # from a ring just inside the icon's outline, which must be mostly one color.
 _PLATE_RING = 4
@@ -178,24 +183,54 @@ def recolor(img: Image.Image, *, stops: Sequence[RGB], strength: float = 1.0) ->
     after its widest unused stretch, and spread across ``stops``. Nearby hues
     get nearby shades, so a smooth gradient stays smooth, while separate color
     blocks get clearly different shades. Grays, whites and blacks keep their
-    brightness and stay neutral.
+    brightness and stay neutral, unless the icon has no color at all: then its
+    lightness is painted with the stops, so a black and white logo takes the
+    theme's shades too.
     """
     if len(stops) < 2:
         raise ValueError("recolor needs at least two color stops")
     arr = _to_array(img)
     hue, sat, val = _rgb_to_hsv(arr[..., :3])
+    opaque = arr[..., 3] > _ALPHA_VISIBLE / 255
     # Chroma, unlike saturation, is near zero for near-black pixels, so dark
     # parts count as neutral instead of turning into a muddy brown.
-    chroma = sat * val * (arr[..., 3] > _ALPHA_VISIBLE / 255)
-    target_h, target_s, target_v = _rgb_to_hsv(_gradient_map(_hue_positions(hue, chroma), stops))
-    color = np.clip((chroma - _NEUTRAL_CHROMA) / _FULL_CHROMA, 0.0, 1.0)
-    # Pastel stops are pale; a little extra saturation keeps colored parts from washing out.
-    out_s = np.clip(target_s * _RECOLOR_SATURATION, 0.0, 1.0) * color
-    # Keep most of the icon's own light and shade so shapes stay readable.
-    out_v = val * (1.0 - _RECOLOR_LIFT * color) + target_v * _RECOLOR_LIFT * color
-    painted = _hsv_to_rgb(target_h, out_s, out_v)
+    chroma = sat * val * opaque
+    if opaque.any() and (chroma[opaque] > _NEUTRAL_CHROMA).mean() < _COLORLESS_SHARE:
+        painted = _by_lightness(arr, opaque, stops)
+    else:
+        target_h, target_s, target_v = _rgb_to_hsv(
+            _gradient_map(_hue_positions(hue, chroma), stops)
+        )
+        color = np.clip((chroma - _NEUTRAL_CHROMA) / _FULL_CHROMA, 0.0, 1.0)
+        # Pastel stops are pale; a little extra saturation keeps colored parts from washing out.
+        out_s = np.clip(target_s * _RECOLOR_SATURATION, 0.0, 1.0) * color
+        # Keep most of the icon's own light and shade so shapes stay readable.
+        out_v = val * (1.0 - _RECOLOR_LIFT * color) + target_v * _RECOLOR_LIFT * color
+        painted = _hsv_to_rgb(target_h, out_s, out_v)
     arr[..., :3] = arr[..., :3] * (1 - strength) + painted * strength
     return _finish(_from_array(arr))
+
+
+def _by_lightness(
+    arr: FloatArray, opaque: npt.NDArray[np.bool_], stops: Sequence[RGB]
+) -> FloatArray:
+    """Paint a colorless icon's lightness with ``stops``, darkest to lightest.
+
+    White lands halfway between the two lightest, since a theme's lightest shade is
+    often nearly white. Pastel stops are all light, so the dark parts of a light and dark
+    icon are taken deeper in the same hue until it spans ``_COLORLESS_CONTRAST`` and stays
+    readable.
+    """
+    ordered = sorted(stops, key=lambda stop: float(_luminance(_unit(stop))))
+    lightness = _normalized(_luminance(arr), opaque)
+    top = 1 - 0.5 / (len(ordered) - 1)
+    hue, sat, val = _rgb_to_hsv(_gradient_map(lightness * top, ordered))
+    # _normalized gives a flat one-tone glyph all zeros: it has no light parts to keep apart.
+    if lightness[opaque].any():
+        ends = _rgb_to_hsv(_gradient_map(np.array([0.0, top]), ordered))[2]
+        val = val - (1 - lightness) * max(0.0, _COLORLESS_CONTRAST - float(ends[1] - ends[0]))
+    sat = np.clip(sat * _RECOLOR_SATURATION, 0.0, 1.0)
+    return _hsv_to_rgb(hue, sat, np.clip(val, 0.0, 1.0))
 
 
 def mono(img: Image.Image, *, color: RGB, knockout: bool = True) -> Image.Image:

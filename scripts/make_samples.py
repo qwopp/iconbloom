@@ -140,6 +140,34 @@ def plate_glyph() -> Image.Image:
     return img
 
 
+def white_plate() -> Image.Image:
+    """A black letter on a white rounded square: a logo with no color at all."""
+    img, draw = _canvas()
+    draw.rounded_rectangle(
+        (24, 24, 232, 232),
+        radius=40,
+        fill=(255, 255, 255, 255),
+        outline=(20, 20, 20, 255),
+        width=10,
+    )
+    draw.polygon(
+        [
+            (80, 72),
+            (104, 72),
+            (152, 148),
+            (152, 72),
+            (176, 72),
+            (176, 184),
+            (152, 184),
+            (104, 108),
+            (104, 184),
+            (80, 184),
+        ],
+        fill=(20, 20, 20, 255),
+    )
+    return img
+
+
 SAMPLES = {
     "simple_glyph": simple_glyph,
     "multicolor": multicolor,
@@ -150,6 +178,7 @@ SAMPLES = {
     "thin_line": thin_line,
     "gradient_app": gradient_app,
     "plate_glyph": plate_glyph,
+    "white_plate": white_plate,
 }
 
 
