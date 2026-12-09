@@ -6,6 +6,11 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- **More → Delete unused icon files.** Leftover icon files are small, and uninstalling with
+  your original icons put back removes them all.
+
 ### Fixed
 
 - A shortcut whose app only has small icons, such as an Ubuntu (WSL) shortcut dragged out of
