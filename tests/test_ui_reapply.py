@@ -1,32 +1,74 @@
-"""Putting back, at start, the styles an app update reset (Chrome does at every update)."""
+"""Putting back the styles an app update reset (Chrome does at every update)."""
+
+import pytest
 
 from app.service import Status
+from platform_win.startup import STARTUP_APPROVED_KEY, VALUE_NAME
+from platform_win.taskbar import REG_BINARY
 from tests.ui_harness import Harness, button
 
 
-def test_icons_an_update_reset_are_put_back_at_start(harness: Harness) -> None:
+def test_fixing_is_off_until_ticked_then_does_both(harness: Harness) -> None:
+    window = harness.window
+    assert not window.fix_box.isChecked()  # nothing starts with Windows unasked
+    starts = harness.desktop.keeper_starts
+    window.fix_box.setChecked(True)
+    assert harness.desktop.sign_in.is_on()  # from sign-in on
+    assert harness.desktop.keeper_starts == starts + 1  # and from now, not the next sign-in
+
     harness.style("Arcade")
     harness.update_resets(harness.lnk("Arcade"))
-
     window = harness.reopen()
-    assert harness.status("Arcade") is Status.THEMED
-    assert window.reapply_box.isChecked()  # on unless switched off
+    assert window.fix_box.isChecked()
+    assert harness.status("Arcade") is Status.THEMED  # and when the window opens
     assert "Put back 1 icon an app update had reset." in window.statusBar().currentMessage()
     window.close()
 
 
-def test_switching_it_off_sticks_and_leaves_reset_icons(harness: Harness) -> None:
+def test_switched_off_leaves_reset_icons(harness: Harness) -> None:
+    harness.window.fix_box.setChecked(True)
+    harness.window.fix_box.setChecked(False)
+    assert not harness.desktop.sign_in.is_on()
     harness.style("Arcade")
-    harness.window.reapply_box.setChecked(False)
     harness.update_resets(harness.lnk("Arcade"))
 
     window = harness.reopen()
-    assert not window.reapply_box.isChecked()
+    assert not window.fix_box.isChecked()
+    assert harness.status("Arcade") is Status.NEEDS_REAPPLY
+    window.close()
+
+
+def test_switched_off_in_windows_settings_shows_off(harness: Harness) -> None:
+    harness.window.fix_box.setChecked(True)
+    # What Settings > Apps > Startup writes when the person switches it off there.
+    harness.desktop.run_key.write(
+        STARTUP_APPROVED_KEY, VALUE_NAME, (REG_BINARY, bytes([3]) + bytes(11))
+    )
+    window = harness.reopen()
+    assert not window.fix_box.isChecked()
+    window.close()
+
+
+def test_from_source_it_is_the_start_pass_alone_and_on(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(harness.desktop, "sign_in", None)  # not the installed app
+    harness.style("Arcade")
+    harness.update_resets(harness.lnk("Arcade"))
+    window = harness.reopen()
+    assert window.fix_box.isChecked()
+    assert harness.status("Arcade") is Status.THEMED
+
+    window.fix_box.setChecked(False)
+    harness.update_resets(harness.lnk("Arcade"))
+    window = harness.reopen()
+    assert not window.fix_box.isChecked()
     assert harness.status("Arcade") is Status.NEEDS_REAPPLY
     window.close()
 
 
 def test_shared_shortcuts_are_offered_not_changed(harness: Harness) -> None:
+    harness.window.fix_box.setChecked(True)
     harness.style("Admin Tool")
     harness.update_resets(harness.desktop.common / "Admin Tool.lnk")
 
@@ -42,49 +84,13 @@ def test_shared_shortcuts_are_offered_not_changed(harness: Harness) -> None:
     window.close()
 
 
-def test_fix_at_sign_in_is_off_until_ticked_and_revert_all_unticks_it(
-    harness: Harness, say_yes: None
-) -> None:
+def test_revert_all_unticks_it(harness: Harness, say_yes: None) -> None:
     window = harness.window
-    action = window.sign_in_action
-    assert action.isVisible()
-    assert not action.isChecked()  # off by default
-    action.trigger()
-    assert harness.desktop.sign_in.is_on()
-
+    window.fix_box.setChecked(True)
     window.revert_all()
     harness.settle()
     assert not harness.desktop.sign_in.is_on()
-    assert not action.isChecked()
-
-
-def test_after_putting_icons_back_it_offers_to_do_that_by_itself(harness: Harness) -> None:
-    harness.style("Arcade")
-    harness.update_resets(harness.lnk("Arcade"))
-
-    window = harness.reopen()
-    assert harness.status("Arcade") is Status.THEMED
-    assert "by itself from now on" in window.notice.label.text()
-    button(window.notice, "Fix automatically").click()
-    assert harness.desktop.sign_in.is_on()
-    assert window.sign_in_action.isChecked()
-    assert harness.desktop.keeper_starts == 1  # running now, not from the next sign-in
-    window.close()
-
-
-def test_not_now_means_the_offer_isnt_made_again(harness: Harness) -> None:
-    harness.style("Arcade")
-    harness.update_resets(harness.lnk("Arcade"))
-    window = harness.reopen()
-    assert harness.status("Arcade") is Status.THEMED
-    button(window.notice, "Not now").click()
-
-    harness.update_resets(harness.lnk("Arcade"))
-    window = harness.reopen()
-    assert harness.status("Arcade") is Status.THEMED
-    assert not window.notice.isVisible()
-    assert not harness.desktop.sign_in.is_on()
-    window.close()
+    assert not window.fix_box.isChecked()
 
 
 def test_opening_iconbloom_starts_keeping_icons_when_it_is_on(harness: Harness) -> None:

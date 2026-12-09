@@ -25,7 +25,7 @@ Restyle your Windows desktop into one matching theme (cute, bold or minimal), on
 
 **An icon still looks old?** Windows caches icons, the taskbar especially. Use **More → Refresh Windows icons**.
 
-**An app update reset an icon?** Iconbloom puts it back when it opens (untick **Reapply reset icons** to stop that). Tick **More → Fix reset icons automatically** and it does so moments after any update, without being open.
+**An app update reset an icon?** Tick **Fix reset icons automatically** at the bottom of the window. Iconbloom then puts icons back moments after any update, without being open, and whenever it opens.
 
 **Internet use?** Only an update check when it opens (untick **Check for updates** to stop it). Updates install only when you click **Update now**.
 

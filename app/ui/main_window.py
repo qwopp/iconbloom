@@ -207,16 +207,6 @@ class MainWindow(QMainWindow):
         )
         self.apps_folder_action.triggered.connect(without_arguments(self.open_apps_folder))
         self.more_menu.addSeparator()
-        self.sign_in_action = self.more_menu.addAction("Fix reset icons automatically")
-        self.sign_in_action.setCheckable(True)
-        self.sign_in_action.setToolTip(
-            "Starts with Windows and quietly puts back icons an app update reset, moments "
-            "after it happens, without opening Iconbloom"
-        )
-        self.sign_in_action.setVisible(self.service.sign_in is not None)
-        self._show_sign_in()
-        self.sign_in_action.toggled.connect(self._on_sign_in_toggled)
-        self._start_keeper()
         self.dark_mode_action = self.more_menu.addAction("Dark mode")
         self.dark_mode_action.setCheckable(True)
         self.dark_mode_action.setToolTip("Switch Iconbloom's window between light and dark")
@@ -232,14 +222,15 @@ class MainWindow(QMainWindow):
 
     def _build_status_bar(self) -> None:
         bar = self.statusBar()
-        self.reapply_box = QCheckBox("Reapply reset icons")
-        self.reapply_box.setToolTip(
-            "When Iconbloom starts, put your styles back on icons an app update reset. "
-            "Chrome, for one, resets its icon every time it updates."
+        self.fix_box = QCheckBox("Fix reset icons automatically")
+        self.fix_box.setToolTip(
+            "Put your styles back on icons an app update reset (Chrome resets its icon at "
+            "every update), moments after it happens, even with Iconbloom closed."
         )
-        self.reapply_box.setChecked(self.settings.reapply_at_start)
-        self.reapply_box.toggled.connect(self._on_reapply_toggled)
-        bar.addPermanentWidget(self.reapply_box)
+        self._tick_fixing(self._fixing())
+        self.fix_box.toggled.connect(self._on_fix_toggled)
+        bar.addPermanentWidget(self.fix_box)
+        self._start_keeper()
         self.update_box = QCheckBox("Check for updates")
         self.update_box.setToolTip(
             "Ask GitHub for a newer version when Iconbloom starts. It's the only time "
@@ -298,7 +289,7 @@ class MainWindow(QMainWindow):
     def _reapply_at_start(self) -> None:
         """Put back styles that app updates reset since last time. Unasked, so it never
         brings up a permission prompt or a dialog, and never makes a new shortcut."""
-        if not self.settings.reapply_at_start:
+        if not self.fix_box.isChecked():
             return
         lost = self.service.needs_reapply(self.shortcuts.groups, recreate_deleted=False)
         if not lost:
@@ -335,36 +326,6 @@ class MainWindow(QMainWindow):
                 shared_reset_message(names),
                 [("Put back", self.reapply_all, "Reapply your styles to the reset icons")],
             )
-        elif report.changed:
-            self._offer_fixing_automatically()
-
-    def _offer_fixing_automatically(self) -> None:
-        """After an update reset icons: Iconbloom could have put them back by itself."""
-        sign_in = self.service.sign_in
-        if (
-            sign_in is None
-            or self.settings.auto_fix_declined
-            or self.notice.isVisible()
-            or guarded(self, sign_in.is_on) is not False
-        ):
-            return
-
-        def decline() -> None:
-            self.settings.auto_fix_declined = True
-            self._save_settings()
-
-        self.notice.show_message(
-            "Iconbloom can put icons back by itself from now on, moments after an app "
-            "update resets them, without being open.",
-            [
-                (
-                    "Fix automatically",
-                    lambda: self.sign_in_action.setChecked(True),
-                    "Same as More > Fix reset icons automatically",
-                ),
-                ("Not now", decline, "Don't offer this again"),
-            ],
-        )
 
     def _offer_redraw(self) -> None:
         """Once per version: icons styled by an older Iconbloom can be drawn again."""
@@ -658,7 +619,7 @@ class MainWindow(QMainWindow):
 
     def _after_revert_all(self, report: ChangeReport) -> None:
         self._say(_reverted(report))
-        self._show_sign_in()  # Revert all stops it too
+        self._tick_fixing(self._fixing())  # Revert all stops it too
         if self.taskbar_page is not None:
             self.taskbar_page.refresh()
 
@@ -707,11 +668,28 @@ class MainWindow(QMainWindow):
             "Refreshing Windows icons…", [], refresh, lambda _r: self._say("Icons refreshed")
         )
 
-    def _on_sign_in_toggled(self, on: bool) -> None:
+    def _fixing(self) -> bool:
+        """Whether reset icons are fixed automatically. Where Iconbloom can start with
+        Windows, that's its entry in the startup list, which the person can also switch
+        off in Windows' Settings."""
         sign_in = self.service.sign_in
-        if sign_in is not None:
-            guarded(self, lambda: sign_in.set(on))
-            self._show_sign_in()
+        if sign_in is None:
+            return self.settings.reapply_at_start
+        return bool(guarded(self, sign_in.is_on))
+
+    def _on_fix_toggled(self, on: bool) -> None:
+        sign_in = self.service.sign_in
+        if sign_in is None:
+            self.settings.reapply_at_start = on
+            self._save_settings()
+            return
+
+        def switch() -> bool:
+            sign_in.set(on)
+            return True
+
+        if not guarded(self, switch):
+            self._tick_fixing(not on)  # it stayed as it was
 
     def _start_keeper(self) -> None:
         """With the option on, make sure it's running now, not only from the next sign-in:
@@ -723,20 +701,12 @@ class MainWindow(QMainWindow):
             except OSError:
                 log.exception("could not start fixing reset icons")
 
-    def _show_sign_in(self) -> None:
-        """Tick the item to match Windows' startup list, which the person can also edit."""
-        sign_in = self.service.sign_in
-        if sign_in is None:
-            return
-        with QSignalBlocker(self.sign_in_action):
-            self.sign_in_action.setChecked(bool(guarded(self, sign_in.is_on)))
+    def _tick_fixing(self, on: bool) -> None:
+        with QSignalBlocker(self.fix_box):
+            self.fix_box.setChecked(on)
 
     def _save_settings(self) -> None:
         guarded(self, lambda: self.settings.save(self.service.paths.settings))
-
-    def _on_reapply_toggled(self, enabled: bool) -> None:
-        self.settings.reapply_at_start = enabled
-        self._save_settings()
 
     def _on_update_toggled(self, enabled: bool) -> None:
         self.settings.check_for_updates = enabled
