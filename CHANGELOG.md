@@ -6,6 +6,10 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Iconbloom opens on the theme you were last looking at, instead of always Kawaii Pink.
+
 ### Removed
 
 - **More → Delete unused icon files.** Leftover icon files are small, and uninstalling with

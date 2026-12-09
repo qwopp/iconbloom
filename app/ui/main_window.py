@@ -414,12 +414,11 @@ class MainWindow(QMainWindow):
         self.picker.update_actions(self.shortcuts.selected_groups())
 
     def _first_working_theme(self) -> tuple[Theme, list[str]]:
-        """The default theme, or the first that loads; and the names of any that didn't."""
+        """The theme picked last time, else the default, else the first that loads; and the
+        names of any that didn't."""
         ids = [theme_id for theme_id, _ in self._theme_names]
         names = dict(self._theme_names)
-        if DEFAULT_THEME in ids:
-            ids.remove(DEFAULT_THEME)
-            ids.insert(0, DEFAULT_THEME)
+        ids.sort(key=lambda i: (i != self.settings.theme, i != DEFAULT_THEME))
         broken: list[str] = []
         for theme_id in ids:
             try:
@@ -443,6 +442,8 @@ class MainWindow(QMainWindow):
 
         if guarded(self, switch):
             self._theme_id = theme_id
+            self.settings.theme = theme_id
+            self._save_settings()
         else:
             # Stay on the theme that works, and show it as the one picked.
             with QSignalBlocker(self.theme_box):
