@@ -6,6 +6,13 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A shortcut whose app only has small icons, such as an Ubuntu (WSL) shortcut dragged out of
+  the Apps folder, showed as a speck in the list and in every style. It now fills its tile
+  like the others. One you already styled keeps the small picture until you revert it and
+  style it again.
+
 ## [0.13.1] - 2026-12-05
 
 ### Added
