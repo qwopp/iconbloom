@@ -6,6 +6,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
+from app.settings import Settings
 from app.styles import Styles
 from engine.themes import DEFAULT_THEME, Theme, ThemeError, load_theme
 from tests.fakes import FakeDesktop
@@ -62,5 +63,23 @@ def test_a_broken_default_theme_still_opens_the_window(
     window = open_window(FakeDesktop(tmp_path), FakeUpdater(), qtbot)
     assert window.theme_box.currentData() != DEFAULT_THEME
     assert "couldn't be loaded" in window.notice.label.text()
+    qtbot.waitUntil(lambda: not window.jobs.busy, timeout=5_000)
+    window.close()
+
+
+def test_the_window_opens_on_the_theme_picked_last(harness: Harness) -> None:
+    window = harness.window
+    window.theme_box.setCurrentIndex(window.theme_box.findData(SECOND))
+    harness.settle()
+    reopened = harness.reopen()
+    assert reopened.theme_box.currentData() == SECOND
+    reopened.close()
+
+
+def test_a_theme_saved_but_gone_opens_the_default(tmp_path: Path, qtbot: QtBot) -> None:
+    desktop = FakeDesktop(tmp_path)
+    Settings(theme="uninstalled_theme").save(desktop.service().paths.settings)
+    window = open_window(desktop, FakeUpdater(), qtbot)
+    assert window.theme_box.currentData() == DEFAULT_THEME
     qtbot.waitUntil(lambda: not window.jobs.busy, timeout=5_000)
     window.close()

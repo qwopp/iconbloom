@@ -26,6 +26,8 @@ class Settings:
     reapply_at_start: bool = True
     # True once the user said Not now to fixing reset icons automatically.
     auto_fix_declined: bool = False
+    # The theme last picked, to open on next time.
+    theme: str | None = None
     # The RENDER_VERSION whose "redraw your icons" notice the user said Not now to.
     redraw_declined: int = 0
 
