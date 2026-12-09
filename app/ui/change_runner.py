@@ -25,6 +25,9 @@ type Change = Callable[[Callable[[int, ShortcutGroup], bool]], ChangeReport]
 # Show the progress dialog only for changes that take longer than this.
 PROGRESS_DELAY_MS = 400
 SKIPPED_SHOWN = 20
+# The More menu item and the taskbar notice's button run the same refresh, under one name.
+REFRESH_ICONS = "Refresh Windows icons…"
+REFRESH_ICONS_TIP = "Clear Windows' icon cache and restart Explorer, for icons that look stale"
 
 
 @dataclass(frozen=True)
@@ -162,13 +165,7 @@ class ChangeRunner:
             self._notice.show_message(
                 "Windows keeps its own copy of taskbar icons, so they can take a moment to "
                 "update. If one still looks old, refresh Windows' icons.",
-                [
-                    (
-                        "Refresh icons",
-                        self._refresh_icons,
-                        "Clear Windows' icon cache and restart Explorer",
-                    )
-                ],
+                [(REFRESH_ICONS, self._refresh_icons, REFRESH_ICONS_TIP)],
             )
 
     def show_pin_guide(self, created: Sequence[Path]) -> None:

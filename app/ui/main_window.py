@@ -31,7 +31,7 @@ from app.changes import REVERTIBLE, SHARED_REASON, ChangeReport, shared_reset_me
 from app.service import IconService
 from app.settings import Settings
 from app.ui import UI_DIR, palette
-from app.ui.change_runner import ChangeRunner
+from app.ui.change_runner import REFRESH_ICONS, REFRESH_ICONS_TIP, ChangeRunner
 from app.ui.controls import count, guarded, make_button, make_toggle, without_arguments
 from app.ui.jobs import JobRunner
 from app.ui.notice import NoticeBar
@@ -195,11 +195,7 @@ class MainWindow(QMainWindow):
                 self.reapply_all,
                 "Put your chosen styles back on icons that an app update reset",
             ),
-            (
-                "Refresh Windows icons…",
-                self.refresh_icons,
-                "Clear Windows' icon cache and restart Explorer, for icons that look stale",
-            ),
+            (REFRESH_ICONS, self.refresh_icons, REFRESH_ICONS_TIP),
         ):
             action = self.more_menu.addAction(text)
             action.setToolTip(tip)
@@ -694,7 +690,7 @@ class MainWindow(QMainWindow):
             return
         answer = QMessageBox.question(
             self,
-            "Refresh icons?",
+            "Refresh Windows icons?",
             "If some icons still look old, Windows can clear its icon cache and redraw "
             "them all. This restarts Explorer, so the taskbar disappears for a few "
             "seconds.\n\nContinue?",

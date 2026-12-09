@@ -8,7 +8,7 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ### Changed
 
-- Iconbloom opens on the theme you were last looking at, instead of always Kawaii Pink.
+
 
 ### Removed
 
