@@ -21,13 +21,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from engine import ops
+from engine.color import BLACK, WHITE, contrast
 from engine.themes import DEFAULT_THEME, THEMES_DIR, load_theme
 
 type RGB = ops.RGB
 type Box = tuple[float, float, float, float]
 
-WHITE: RGB = (255, 255, 255)
-BLACK: RGB = (0, 0, 0)
 # Between WCAG's 3:1 (large text) and 4.5:1 (small text): the small white clock stays clear
 # while pastels still read as their color instead of turning muddy.
 READABLE_RATIO = 3.5
@@ -96,12 +95,6 @@ def looks(palette: Mapping[str, RGB]) -> tuple[Look, ...]:
         Look("deep", "Deep", readable_under_white(palette["ink"])),
         Look("windows", "Windows default", None),
     )
-
-
-def contrast(a: RGB, b: RGB) -> float:
-    """WCAG contrast ratio, from 1 (same) to 21 (black on white)."""
-    la, lb = _luminance(a), _luminance(b)
-    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
 def readable_under_white(color: RGB, ratio: float = READABLE_RATIO) -> RGB:
@@ -464,15 +457,6 @@ def _font(px: float) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
 def _average(image: Image.Image) -> RGB:
     mean = np.asarray(image.convert("RGB"), dtype=np.float64).reshape(-1, 3).mean(axis=0)
     return (round(float(mean[0])), round(float(mean[1])), round(float(mean[2])))
-
-
-def _luminance(color: RGB) -> float:
-    def channel(c: int) -> float:
-        v = c / 255
-        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
-
-    r, g, b = (channel(c) for c in color)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
 # ---- contact sheet ----------------------------------------------------------------

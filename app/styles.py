@@ -6,6 +6,7 @@ uses these files.
 
 import hashlib
 import io
+import logging
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -15,10 +16,20 @@ from app.choices import Choice
 from engine import ops
 from engine.ico import build_ico
 from engine.recipes import RENDER_VERSION, parse_hex, render
-from engine.themes import THEMES_DIR, Theme, list_themes, load_theme, theme_name
+from engine.themes import (
+    DEFAULT_THEME,
+    THEMES_DIR,
+    Theme,
+    ThemeError,
+    list_themes,
+    load_theme,
+    theme_name,
+)
 from platform_win.fileio import atomic_write
 from platform_win.paths import AppPaths
 from platform_win.shortcuts import normalize_path, variant_path
+
+log = logging.getLogger(__name__)
 
 
 class Styles:
@@ -38,6 +49,20 @@ class Styles:
         if theme_id not in self._themes:
             self._themes[theme_id] = load_theme(theme_id, self._themes_dir)
         return self._themes[theme_id]
+
+    def first_working(self, preferred: str | None) -> tuple[Theme, list[str]]:
+        """The ``preferred`` theme, else the default, else the first that loads; and the
+        names of any that didn't."""
+        names = dict(self.theme_names())
+        ids = sorted(names, key=lambda i: (i != preferred, i != DEFAULT_THEME))
+        broken: list[str] = []
+        for theme_id in ids:
+            try:
+                return self.theme(theme_id), broken
+            except (ThemeError, OSError) as exc:
+                log.error("theme %s can't be loaded: %s", theme_id, exc)
+                broken.append(names[theme_id])
+        raise ThemeError("no theme could be loaded")
 
     def render(
         self, choice: Choice, prepared: Image.Image | None = None

@@ -40,15 +40,15 @@ OFFER_SHARED_FLAG = "--offer-shared"
 
 
 def load_style(app: "QApplication") -> None:
-    """Fonts and the light stylesheet, which dialogs before the window use too.
-    The window switches to dark mode itself if that's the user's setting."""
+    """Fonts and the default stylesheet, which dialogs before the window use too.
+    The window restyles itself in its theme and the user's mode."""
     from PySide6.QtGui import QFontDatabase
 
     from app.ui import UI_DIR, palette
 
     for font in (UI_DIR / "fonts").glob("*.ttf"):
         QFontDatabase.addApplicationFont(str(font))
-    palette.apply(app, palette.LIGHT)
+    palette.apply(app, palette.DEFAULT_PALETTE)
 
 
 def run_window(paths: AppPaths) -> int:
@@ -162,11 +162,14 @@ def offer_shared(paths: AppPaths) -> int:
     existing = QApplication.instance()
     app = existing if isinstance(existing, QApplication) else QApplication(sys.argv)
     load_style(app)
-    if palette.wants_dark(Settings.load(paths.settings).dark_mode):
-        palette.apply(app, palette.DARK)
     notice = shared_reset_notice(service)
     if notice is None:
         return 0  # put back in the meantime, from the window say
+    # In the window's colors: its theme and mode.
+    settings = Settings.load(paths.settings)
+    theme, _ = service.styles.first_working(settings.theme)
+    dark = palette.wants_dark(settings.dark_mode)
+    palette.apply(app, palette.for_theme(theme.palette["main"], dark))
     notice.show_in_corner()
     return app.exec()
 

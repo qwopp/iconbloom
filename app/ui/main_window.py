@@ -41,7 +41,7 @@ from app.ui.taskbar_page import TaskbarPage
 from app.ui.update_flow import UpdateFlow
 from app.updates import Updater
 from engine.recipes import RENDER_VERSION
-from engine.themes import DEFAULT_THEME, Theme, ThemeError
+from engine.themes import Theme
 from platform_win.shortcuts import Place, ShortcutGroup
 
 log = logging.getLogger(__name__)
@@ -73,8 +73,8 @@ class MainWindow(QMainWindow):
         self._wallpaper = wallpaper
         self._apps_folder = apps_folder
         self._theme_names = service.styles.theme_names()
-        theme, broken = self._first_working_theme()
-        self._theme_id = theme.id
+        theme, broken = service.styles.first_working(self.settings.theme)
+        self._theme = theme
         self._redraw_offered = False
 
         self.setWindowTitle("Iconbloom")
@@ -372,41 +372,28 @@ class MainWindow(QMainWindow):
     def _update_actions(self) -> None:
         self.picker.update_actions(self.shortcuts.selected_groups())
 
-    def _first_working_theme(self) -> tuple[Theme, list[str]]:
-        """The theme picked last time, else the default, else the first that loads; and the
-        names of any that didn't."""
-        ids = [theme_id for theme_id, _ in self._theme_names]
-        names = dict(self._theme_names)
-        ids.sort(key=lambda i: (i != self.settings.theme, i != DEFAULT_THEME))
-        broken: list[str] = []
-        for theme_id in ids:
-            try:
-                return self.service.styles.theme(theme_id), broken
-            except (ThemeError, OSError) as exc:
-                log.error("theme %s can't be loaded: %s", theme_id, exc)
-                broken.append(names[theme_id])
-        raise ThemeError("no theme could be loaded")
-
     def _on_theme_changed(self) -> None:
         theme_id = self.theme_box.currentData()
-        if not isinstance(theme_id, str) or theme_id == self._theme_id:
+        if not isinstance(theme_id, str) or theme_id == self._theme.id:
             return
 
-        def switch() -> bool:
+        def switch() -> Theme:
             theme = self.service.styles.theme(theme_id)
             self.picker.set_theme(theme)
             if self.taskbar_page is not None:
                 self.taskbar_page.set_theme(theme)
-            return True
+            return theme
 
-        if guarded(self, switch):
-            self._theme_id = theme_id
+        theme = guarded(self, switch)
+        if theme is not None:
+            self._theme = theme
+            self._restyle()
             self.settings.theme = theme_id
             self._save_settings()
         else:
             # Stay on the theme that works, and show it as the one picked.
             with QSignalBlocker(self.theme_box):
-                self.theme_box.setCurrentIndex(self.theme_box.findData(self._theme_id))
+                self.theme_box.setCurrentIndex(self.theme_box.findData(self._theme.id))
 
     # ---- pages --------------------------------------------------------------
 
@@ -419,13 +406,10 @@ class MainWindow(QMainWindow):
         if taskbar is None:
             return
         if self.taskbar_page is None:
-            theme = guarded(self, lambda: self.service.styles.theme(self._theme_id))
-            if theme is None:
-                return
             page = guarded(
                 self,
                 lambda: TaskbarPage(
-                    taskbar, self.jobs, theme, self._taskbar_icons, self._wallpaper
+                    taskbar, self.jobs, self._theme, self._taskbar_icons, self._wallpaper
                 ),
             )
             if page is None:
@@ -708,15 +692,21 @@ class MainWindow(QMainWindow):
 
     def set_dark_mode(self, dark: bool, save: bool = True) -> None:
         """Restyle the whole window; ``save`` remembers it as the user's choice."""
-        app = QApplication.instance()
-        if isinstance(app, QApplication):
-            palette.apply(app, palette.DARK if dark else palette.LIGHT)
-        self.shortcuts.grid.viewport().update()
         with QSignalBlocker(self.dark_mode_action):
             self.dark_mode_action.setChecked(dark)
+        self._restyle()
         if save:
             self.settings.dark_mode = dark
             self._save_settings()
+
+    def _restyle(self) -> None:
+        """The window in the current theme's color and the chosen mode."""
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            dark = self.dark_mode_action.isChecked()
+            palette.apply(app, palette.for_theme(self._theme.palette["main"], dark))
+        # The tiles are painted, not styled, so they need asking.
+        self.shortcuts.grid.viewport().update()
 
     def _say(self, message: str) -> None:
         self.statusBar().showMessage(message, STATUS_MESSAGE_MS)
