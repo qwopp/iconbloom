@@ -6,6 +6,8 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-09
+
 ### Changed
 
 - **Reapply reset icons** and **More → Fix reset icons automatically** are now one checkbox,
@@ -414,7 +416,8 @@ First release.
 - Opt-in update check, off by default.
 - Per-user installer and portable zip, with SHA-256 checksums.
 
-[Unreleased]: https://github.com/qwopp/iconbloom/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/qwopp/iconbloom/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/qwopp/iconbloom/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/qwopp/iconbloom/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/qwopp/iconbloom/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/qwopp/iconbloom/compare/v0.11.1...v0.12.0
