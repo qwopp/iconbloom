@@ -1,7 +1,9 @@
-"""Dark mode: the More menu toggle, the saved choice and the two palettes."""
+"""The window's colors: dark mode (the More menu toggle and the saved choice) and the
+palette each theme gives it."""
 
 from collections.abc import Iterator
 from dataclasses import fields
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -12,13 +14,25 @@ from pytestqt.qtbot import QtBot
 from app.settings import Settings
 from app.ui import palette
 from app.ui.main_window import MainWindow
-from app.ui.palette import DARK, LIGHT, UiPalette, stylesheet
+from app.ui.palette import (
+    DEFAULT_MAIN,
+    DEFAULT_PALETTE,
+    EDGE_CONTRAST,
+    TEXT_CONTRAST,
+    UiPalette,
+    for_theme,
+    stylesheet,
+)
+from engine.color import contrast
+from engine.ops import RGB
+from engine.recipes import parse_hex
+from engine.themes import DEFAULT_THEME, list_themes, load_theme
 from tests.fakes import FakeDesktop
 from tests.ui_harness import FakeUpdater, Harness, open_window
 
 COLOR_NAMES = [f.name for f in fields(UiPalette)]
-# WCAG AA for body text.
-MIN_TEXT_CONTRAST = 4.5
+LIGHT = DEFAULT_PALETTE
+DARK = for_theme(DEFAULT_MAIN, dark=True)
 
 
 @pytest.fixture(autouse=True)
@@ -35,13 +49,13 @@ def _window(tmp_path: Path, qtbot: QtBot, saved: bool | None) -> MainWindow:
 
 def test_toggle_switches_live_and_remembers(harness: Harness, qapp: QApplication) -> None:
     harness.window.dark_mode_action.trigger()
-    assert palette.current() is DARK
+    assert palette.current() == DARK
     assert DARK.window in qapp.styleSheet()
     assert LIGHT.window not in qapp.styleSheet()
     assert Settings.load(harness.service.paths.settings).dark_mode is True
 
     harness.window.dark_mode_action.trigger()
-    assert palette.current() is LIGHT
+    assert palette.current() == LIGHT
     assert Settings.load(harness.service.paths.settings).dark_mode is False
 
 
@@ -65,7 +79,7 @@ def test_start_mode(
     monkeypatch.setattr(palette, "windows_prefers_dark", lambda: windows_dark)
     window = _window(tmp_path, qtbot, saved)
     assert window.dark_mode_action.isChecked() is expected
-    assert palette.current() is (DARK if expected else LIGHT)
+    assert palette.current() == (DARK if expected else LIGHT)
     # Following Windows isn't a choice, so it isn't saved as one.
     assert Settings.load(window.service.paths.settings).dark_mode is saved
     window.close()
@@ -83,28 +97,56 @@ def test_unknown_color_name_is_reported() -> None:
         stylesheet(LIGHT, "QWidget { color: @sparkle; }")
 
 
-def _luminance(hex_color: str) -> float:
-    def channel(value: int) -> float:
-        c = value / 255
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-
-    color = QColor(hex_color)
-    return (
-        0.2126 * channel(color.red())
-        + 0.7152 * channel(color.green())
-        + 0.0722 * channel(color.blue())
-    )
+@cache
+def _main(theme_id: str) -> RGB:
+    return load_theme(theme_id).palette["main"]
 
 
-def _contrast(a: str, b: str) -> float:
-    high, low = sorted((_luminance(a), _luminance(b)), reverse=True)
-    return (high + 0.05) / (low + 0.05)
+# (foreground, backgrounds, ratio): every pairing the window draws.
+READABLE = [
+    (
+        "text",
+        ("window", "card", "preview", "hover", "selected", "tile_selected", "preview_selected"),
+        TEXT_CONTRAST,
+    ),
+    ("muted", ("window", "card"), TEXT_CONTRAST),
+    ("on_primary", ("primary", "primary_hover"), TEXT_CONTRAST),
+    ("danger_text", ("card", "danger_hover"), TEXT_CONTRAST),
+    ("accent", ("window", "card"), EDGE_CONTRAST),
+    ("title", ("window",), EDGE_CONTRAST),
+]
 
 
-@pytest.mark.parametrize("colors", [LIGHT, DARK], ids=["light", "dark"])
-@pytest.mark.parametrize("background", ["window", "card", "preview", "hover", "tile_selected"])
-def test_text_is_readable(colors: UiPalette, background: str) -> None:
-    assert _contrast(colors.text, getattr(colors, background)) >= MIN_TEXT_CONTRAST
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+@pytest.mark.parametrize("theme_id", list_themes())
+def test_every_theme_is_readable(theme_id: str, dark: bool) -> None:
+    colors = for_theme(_main(theme_id), dark)
+    for foreground, backgrounds, ratio in READABLE:
+        for background in backgrounds:
+            pair = parse_hex(getattr(colors, foreground)), parse_hex(getattr(colors, background))
+            assert contrast(*pair) >= ratio, f"{foreground} on {background}"
+
+
+def test_the_default_colors_are_the_default_theme() -> None:
+    assert _main(DEFAULT_THEME) == DEFAULT_MAIN
+
+
+def test_the_window_follows_the_theme(harness: Harness, qapp: QApplication) -> None:
+    window = harness.window
+    main = harness.service.styles.theme("graphite").palette["main"]
+    window.theme_box.setCurrentIndex(window.theme_box.findData("graphite"))
+    graphite = for_theme(main, dark=False)
+    assert palette.current() == graphite
+    assert graphite.primary in qapp.styleSheet()
+    assert LIGHT.primary not in qapp.styleSheet()
+    # The name stays Iconbloom's pink, and the window itself stays neutral.
+    assert graphite.title == LIGHT.title
+    assert graphite.window == LIGHT.window
+    # The legend's themed dot, colored in its text, follows too.
+    assert graphite.accent.lower() in window.shortcuts.legend.text().lower()
+
+    window.dark_mode_action.trigger()
+    assert palette.current() == for_theme(main, dark=True)
 
 
 def test_old_settings_files_follow_windows(tmp_path: Path) -> None:

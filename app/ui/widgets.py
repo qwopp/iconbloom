@@ -45,12 +45,20 @@ from app.ui import palette
 log = logging.getLogger(__name__)
 
 PREVIEW_PX = 128
-STATUS_COLORS = {
-    Status.ORIGINAL: QColor("#D9CCE3"),
-    Status.THEMED: QColor("#FF7FAF"),
-    Status.SKIPPED: QColor("#F3D9A4"),
-    Status.NEEDS_REAPPLY: QColor("#FFB067"),
+# Each status dot's palette color, in the legend's order.
+_STATUS_COLOR = {
+    Status.ORIGINAL: "icon_muted",
+    Status.THEMED: "accent",
+    Status.SKIPPED: "skipped",
+    Status.NEEDS_REAPPLY: "needs_reapply",
 }
+
+
+def status_colors() -> dict[Status, QColor]:
+    """Each status dot's color in the current palette, in the legend's order."""
+    colors = palette.current()
+    return {status: colors.color(name) for status, name in _STATUS_COLOR.items()}
+
 
 KEY_ROLE = Qt.ItemDataRole.UserRole + 1
 STATUS_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -107,7 +115,7 @@ class TileDelegate(QStyledItemDelegate):
         hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
         colors = palette.current()
         background = "tile_selected" if selected else "hover" if hovered else "card"
-        painter.setPen(colors.color("accent" if selected else "tile_border"))
+        painter.setPen(colors.color("accent" if selected else "card_border"))
         painter.setBrush(colors.color(background))
         painter.drawRoundedRect(rect, 14, 14)
 
@@ -130,9 +138,9 @@ class TileDelegate(QStyledItemDelegate):
 
         # Qt hands StrEnum values back as plain strings, so look the color up by value.
         status = index.data(STATUS_ROLE)
-        if status in STATUS_COLORS:
+        if status in _STATUS_COLOR:
             painter.setPen(colors.color("card"))
-            painter.setBrush(STATUS_COLORS[Status(status)])
+            painter.setBrush(colors.color(_STATUS_COLOR[Status(status)]))
             painter.drawEllipse(QPoint(rect.right() - 12, rect.top() + 12), 6, 6)
         if index.data(SHARED_ROLE):
             _draw_shield(painter, QPoint(rect.left() + 14, rect.top() + 14))
@@ -153,7 +161,7 @@ def _draw_shield(painter: QPainter, center: QPoint) -> None:
     )
     colors = palette.current()
     painter.setPen(QPen(colors.color("icon_muted"), 1.4))
-    painter.setBrush(colors.color("shield"))
+    painter.setBrush(colors.color("selected"))
     painter.drawPolygon(shield)
 
 

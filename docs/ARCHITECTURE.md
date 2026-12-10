@@ -31,6 +31,8 @@ future macOS port.
   shades of one color, each keeping its lightness.
 - `families.py`: the kinds of recipe (recolor, tile, sticker, tint...). Themes keep two of a
   kind apart, and color-flattening ones move last for colorful icons.
+- `color.py`: WCAG contrast, and `readable()`, a color's own shade (same hue) that reaches
+  a contrast; the window's accents come from it.
 - `analyze.py`: colorfulness (Hasler-Suesstrunk) for recipe order, and dominant hue for
   `"auto"` colors.
 - `ico.py`: multi-size `.ico` writer. The 16 and 24 px frames come from a simplified render.
@@ -150,8 +152,9 @@ slow step runs on `JobRunner`'s thread pool, so the window never freezes.
 - `jobs.py`, `controls.py`, `widgets.py`: background jobs, shared helpers (buttons and the
   tab and chip toggles), and the painted tiles, cards and popup, plus `FlowLayout`, which
   wraps rows of buttons.
-- `palette.py`: every UI color by name, light and dark. `style.qss` is a template that
-  uses those names, so switching modes is one restyle.
+- `palette.py`: every UI color by name: a neutral window in light or dark, with accents
+  in a readable shade of the theme's main color. `style.qss` is a template that uses
+  those names, so switching theme or mode is one restyle.
 
 ## scripts/
 

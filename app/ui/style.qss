@@ -1,4 +1,4 @@
-/* Iconbloom: pastel, rounded, soft. Colors are named tokens filled in from app/ui/palette.py. */
+/* Iconbloom: rounded and soft. Colors are named tokens filled in from app/ui/palette.py. */
 
 * {
     font-family: "Nunito";

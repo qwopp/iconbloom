@@ -60,12 +60,6 @@ def test_soft_and_deep_differ_and_windows_keeps_its_own_color() -> None:
     assert windows.color is None
 
 
-def test_contrast_bounds() -> None:
-    assert tb.contrast(tb.BLACK, tb.WHITE) == pytest.approx(21)
-    assert tb.contrast(PINK, PINK) == pytest.approx(1)
-    assert tb.contrast(PINK, tb.WHITE) == tb.contrast(tb.WHITE, PINK)
-
-
 @settings(max_examples=60, deadline=None)
 @given(color=_rgb(), ratio=st.floats(1.0, 20.0))
 def test_readable_under_white_only_darkens_as_needed(color: tb.RGB, ratio: float) -> None:

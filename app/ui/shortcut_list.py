@@ -3,9 +3,9 @@
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import cast
+from typing import cast, override
 
-from PySide6.QtCore import QItemSelection, QModelIndex, Qt, Signal
+from PySide6.QtCore import QEvent, QItemSelection, QModelIndex, Qt, Signal
 from PySide6.QtGui import QImage, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -24,11 +24,11 @@ from app.ui.jobs import JobRunner
 from app.ui.widgets import (
     KEY_ROLE,
     SHARED_ROLE,
-    STATUS_COLORS,
     STATUS_ROLE,
     FlowLayout,
     TileDelegate,
     pixmap_at,
+    status_colors,
     to_qimage,
 )
 from platform_win.shortcuts import ItemKind, Place, ShortcutGroup
@@ -110,15 +110,26 @@ class ShortcutList(QWidget):
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_label.hide()
         layout.addWidget(self.empty_label)
-        legend = QLabel(
+        self.legend = QLabel()
+        self.legend.setObjectName("legend")
+        self.legend.setWordWrap(True)  # so it never decides how wide the panel is
+        layout.addWidget(self.legend)
+        self._show_legend()
+
+    @override
+    def changeEvent(self, event: QEvent) -> None:
+        # The legend's dots are colored in its text, which a restyle doesn't reach.
+        if event.type() == QEvent.Type.StyleChange:
+            self._show_legend()
+        super().changeEvent(event)
+
+    def _show_legend(self) -> None:
+        self.legend.setText(
             "   ".join(
                 f'<span style="color:{color.name()}">●</span> {STATUS_LABELS.get(status, status)}'
-                for status, color in STATUS_COLORS.items()
+                for status, color in status_colors().items()
             )
         )
-        legend.setObjectName("legend")
-        legend.setWordWrap(True)  # so it never decides how wide the panel is
-        layout.addWidget(legend)
 
     def width_for(self, columns: int) -> int:
         """The panel's width with room for exactly ``columns`` tiles side by side."""

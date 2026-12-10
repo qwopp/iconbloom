@@ -1,7 +1,9 @@
-"""The window's colors, light and dark, by name.
+"""The window's colors by name, built from the selected theme's main color.
 
-style.qss refers to these names as ``@name``; the tile painter reads them from
-``current()``. Every color the UI draws lives here, so a mode is one palette.
+The window itself stays neutral (off-white, or charcoal in dark mode) so previews are
+judged against it fairly; the theme's color marks what is active: the main button,
+selections, tabs and focus. style.qss refers to these names as ``@name``; the tile painter
+reads them from ``current()``. Every color the UI draws lives here.
 """
 
 import re
@@ -13,9 +15,20 @@ from PySide6.QtGui import QColor, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from app.ui import UI_DIR
+from engine import ops
+from engine.color import BLACK, WHITE, readable
+from engine.recipes import parse_hex, to_hex
 
 STYLE_TEMPLATE = UI_DIR / "style.qss"
 _TOKEN = re.compile(r"@(\w+)")
+# WCAG AA: small text, and large text or the edges of controls.
+TEXT_CONTRAST = 4.5
+EDGE_CONTRAST = 3.0
+# Iconbloom's own pink, kept for its name whatever the theme.
+BRAND = parse_hex("#E8689A")
+BRAND_ON_DARK = parse_hex("#FF8FBE")
+# Kawaii Pink's main color (a test keeps them equal): the window before a theme loads.
+DEFAULT_MAIN = parse_hex("#FF9EC4")
 
 
 @dataclass(frozen=True)
@@ -48,84 +61,114 @@ class UiPalette:
     notice_border: str
     icon_muted: str
     tile_selected: str
-    tile_border: str
-    shield: str
+    skipped: str
+    needs_reapply: str
 
     def color(self, name: str) -> QColor:
         return QColor(getattr(self, name))
 
 
-LIGHT = UiPalette(
-    text="#7A3E5D",
-    muted="#A87A93",
-    title="#E8689A",
-    window="#FFF4F8",
-    card="#FFFFFF",
-    card_border="#F8DCE8",
-    border="#FBD3E3",
-    hover="#FFF0F6",
-    hover_border="#FFB3D0",
-    selected="#FFE4EE",
-    accent="#FF9EC4",
-    primary="#F27AAA",
-    primary_hover="#E8689A",
-    on_primary="#FFFFFF",
-    preview="#FFF9FB",
-    preview_border="#FBE3EE",
-    preview_hover_border="#FFC2DA",
-    preview_selected="#FFEAF2",
-    danger_border="#F5C2CE",
-    danger_text="#C9506F",
-    danger_hover="#FFEEF2",
-    disabled="#FBF3F7",
-    disabled_border="#F6E8EE",
-    disabled_text="#D5BCC9",
-    notice="#FFF3E8",
-    notice_border="#FFD9B8",
-    icon_muted="#B58AA2",
-    tile_selected="#FFD3E4",
-    tile_border="#F6DCE8",
-    shield="#F3E6FF",
-)
+# The colors no theme changes, per mode.
+_NEUTRAL: dict[bool, dict[str, str]] = {
+    False: {
+        "window": "#F6F6F8",
+        "card": "#FFFFFF",
+        "card_border": "#E7E7EC",
+        "border": "#DADAE0",
+        "preview": "#FAFAFB",
+        "preview_border": "#E9E9EE",
+        "text": "#2B2B31",
+        "muted": "#66666F",
+        "icon_muted": "#8C8C96",
+        "disabled": "#F1F1F4",
+        "disabled_border": "#E6E6EB",
+        "disabled_text": "#A6A6B0",
+        "danger_border": "#EBC4C4",
+        "danger_text": "#B3261E",
+        "danger_hover": "#FDF1F0",
+        "notice": "#FFF6E8",
+        "notice_border": "#F2D7AE",
+        "skipped": "#E9B44C",
+        "needs_reapply": "#F08A2E",
+    },
+    True: {
+        "window": "#1B1B1F",
+        "card": "#26262C",
+        "card_border": "#34343C",
+        "border": "#44444D",
+        "preview": "#2C2C33",
+        "preview_border": "#3A3A43",
+        "text": "#ECECF1",
+        "muted": "#A6A6B1",
+        "icon_muted": "#9A9AA5",
+        "disabled": "#222227",
+        "disabled_border": "#2F2F36",
+        "disabled_text": "#64646E",
+        "danger_border": "#7A3A3A",
+        "danger_text": "#FF8A80",
+        "danger_hover": "#3A2424",
+        "notice": "#3A3024",
+        "notice_border": "#6B5433",
+        "skipped": "#F3C46B",
+        "needs_reapply": "#FF9F4A",
+    },
+}
 
-DARK = UiPalette(
-    text="#F5DDE9",
-    muted="#B89AAB",
-    title="#FF8FBE",
-    window="#1D1620",
-    card="#2A2030",
-    card_border="#3A2C41",
-    border="#4A3851",
-    hover="#36293C",
-    hover_border="#8A5476",
-    selected="#4A2C43",
-    accent="#FF9EC4",
-    primary="#E8689A",
-    primary_hover="#F27AAA",
-    on_primary="#FFFFFF",
-    preview="#30243A",
-    preview_border="#3F2F47",
-    preview_hover_border="#7A4A66",
-    preview_selected="#4A2C43",
-    danger_border="#7A3A4D",
-    danger_text="#FF8FA8",
-    danger_hover="#3A222B",
-    disabled="#251D28",
-    disabled_border="#322836",
-    disabled_text="#6E5B69",
-    notice="#3A2A22",
-    notice_border="#6B4A33",
-    icon_muted="#B89AAB",
-    tile_selected="#5A3050",
-    tile_border="#3A2C41",
-    shield="#3E3256",
-)
+
+@dataclass(frozen=True)
+class _Tints:
+    """How much of the theme's color goes into each wash over the card, per mode."""
+
+    hover: float
+    selected: float
+    tile_selected: float
+
+
+_TINTS = {
+    False: _Tints(hover=0.07, selected=0.16, tile_selected=0.22),
+    True: _Tints(0.10, 0.24, 0.30),
+}
+# Hovered edges: about half the theme's color, in both modes.
+_HOVER_EDGE = 0.55
+
+
+def for_theme(main: ops.RGB, dark: bool) -> UiPalette:
+    """The window's colors for a theme whose main color is ``main``, in either mode."""
+    neutral = _NEUTRAL[dark]
+    tints = _TINTS[dark]
+    card, preview = parse_hex(neutral["card"]), parse_hex(neutral["preview"])
+    window = parse_hex(neutral["window"])
+
+    def wash(amount: float, under: ops.RGB = card) -> str:
+        return to_hex(ops.mix(under, main, amount))
+
+    primary = readable(main, WHITE, TEXT_CONTRAST)
+    # Edges have to show on the window and on the cards it sits on.
+    accent = readable(readable(main, window, EDGE_CONTRAST), card, EDGE_CONTRAST)
+    title = readable(BRAND_ON_DARK if dark else BRAND, window, EDGE_CONTRAST)
+    return UiPalette(
+        **neutral,
+        title=to_hex(title),
+        accent=to_hex(accent),
+        primary=to_hex(primary),
+        primary_hover=to_hex(ops.mix(primary, BLACK, 0.15)),
+        on_primary=to_hex(WHITE),
+        hover=wash(tints.hover),
+        hover_border=wash(_HOVER_EDGE),
+        selected=wash(tints.selected),
+        tile_selected=wash(tints.tile_selected),
+        preview_hover_border=wash(_HOVER_EDGE, preview),
+        preview_selected=wash(tints.selected, preview),
+    )
+
+
+DEFAULT_PALETTE = for_theme(DEFAULT_MAIN, dark=False)
 
 
 class _Active:
     """The palette in use; the tile painter asks for it every paint."""
 
-    palette: UiPalette = LIGHT
+    palette: UiPalette = DEFAULT_PALETTE
 
 
 def current() -> UiPalette:
@@ -162,9 +205,9 @@ def _template() -> str:
 
 
 def apply(app: QApplication, palette: UiPalette) -> None:
-    """Restyle the whole app. Re-applying the palette already in use does nothing:
+    """Restyle the whole app. Re-applying the colors already in use does nothing:
     a new stylesheet repolishes every widget."""
-    if palette is _Active.palette and app.styleSheet():
+    if palette == _Active.palette and app.styleSheet():
         return
     _Active.palette = palette
     app.setStyleSheet(stylesheet(palette))
