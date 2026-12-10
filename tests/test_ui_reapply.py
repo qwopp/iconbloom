@@ -1,11 +1,23 @@
 """Putting back the styles an app update reset (Chrome does at every update)."""
 
+from pathlib import Path
+
 import pytest
 
 from app.service import Status
+from app.ui.main_window import MainWindow
 from platform_win.startup import STARTUP_APPROVED_KEY, VALUE_NAME
-from platform_win.taskbar import REG_BINARY
+from tests.fakes import SWITCHED_OFF
 from tests.ui_harness import Harness, button
+
+
+def _reset_and_reopen(
+    harness: Harness, name: str = "Arcade", lnk: Path | None = None
+) -> MainWindow:
+    """Style ``name``, let an app update reset its shortcut, then start Iconbloom again."""
+    harness.style(name)
+    harness.update_resets(lnk or harness.lnk(name))
+    return harness.reopen()
 
 
 def test_fixing_is_off_until_ticked_then_does_both(harness: Harness) -> None:
@@ -16,9 +28,7 @@ def test_fixing_is_off_until_ticked_then_does_both(harness: Harness) -> None:
     assert harness.desktop.sign_in.is_on()  # from sign-in on
     assert harness.desktop.keeper_starts == starts + 1  # and from now, not the next sign-in
 
-    harness.style("Arcade")
-    harness.update_resets(harness.lnk("Arcade"))
-    window = harness.reopen()
+    window = _reset_and_reopen(harness)
     assert window.fix_box.isChecked()
     assert harness.status("Arcade") is Status.THEMED  # and when the window opens
     assert "Put back 1 icon an app update had reset." in window.statusBar().currentMessage()
@@ -29,10 +39,8 @@ def test_switched_off_leaves_reset_icons(harness: Harness) -> None:
     harness.window.fix_box.setChecked(True)
     harness.window.fix_box.setChecked(False)
     assert not harness.desktop.sign_in.is_on()
-    harness.style("Arcade")
-    harness.update_resets(harness.lnk("Arcade"))
 
-    window = harness.reopen()
+    window = _reset_and_reopen(harness)
     assert not window.fix_box.isChecked()
     assert harness.status("Arcade") is Status.NEEDS_REAPPLY
     window.close()
@@ -40,39 +48,25 @@ def test_switched_off_leaves_reset_icons(harness: Harness) -> None:
 
 def test_switched_off_in_windows_settings_shows_off(harness: Harness) -> None:
     harness.window.fix_box.setChecked(True)
-    # What Settings > Apps > Startup writes when the person switches it off there.
-    harness.desktop.run_key.write(
-        STARTUP_APPROVED_KEY, VALUE_NAME, (REG_BINARY, bytes([3]) + bytes(11))
-    )
+    harness.desktop.run_key.write(STARTUP_APPROVED_KEY, VALUE_NAME, SWITCHED_OFF)
     window = harness.reopen()
     assert not window.fix_box.isChecked()
     window.close()
 
 
-def test_from_source_it_is_the_start_pass_alone_and_on(
+def test_hidden_and_off_where_iconbloom_cannot_start_with_windows(
     harness: Harness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(harness.desktop, "sign_in", None)  # not the installed app
-    harness.style("Arcade")
-    harness.update_resets(harness.lnk("Arcade"))
-    window = harness.reopen()
-    assert window.fix_box.isChecked()
-    assert harness.status("Arcade") is Status.THEMED
-
-    window.fix_box.setChecked(False)
-    harness.update_resets(harness.lnk("Arcade"))
-    window = harness.reopen()
-    assert not window.fix_box.isChecked()
+    monkeypatch.setattr(harness.desktop, "sign_in", None)  # run from source
+    window = _reset_and_reopen(harness)
+    assert window.fix_box.isHidden()
     assert harness.status("Arcade") is Status.NEEDS_REAPPLY
     window.close()
 
 
 def test_shared_shortcuts_are_offered_not_changed(harness: Harness) -> None:
     harness.window.fix_box.setChecked(True)
-    harness.style("Admin Tool")
-    harness.update_resets(harness.desktop.common / "Admin Tool.lnk")
-
-    window = harness.reopen()
+    window = _reset_and_reopen(harness, "Admin Tool", harness.desktop.common / "Admin Tool.lnk")
     # No permission prompt nobody asked for: just an offer.
     assert "every user on this PC shares" in window.notice.label.text()
     assert harness.status("Admin Tool") is Status.NEEDS_REAPPLY

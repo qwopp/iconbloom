@@ -21,10 +21,6 @@ class Settings:
     shared_shortcuts: str = "ask"
     # True or False once chosen in More > Dark mode; until then, follow Windows.
     dark_mode: bool | None = None
-    # Fix reset icons automatically, where Iconbloom can't start with Windows (run from
-    # source): put chosen styles back at start on icons an app update reset. Shared
-    # shortcuts are only offered, never changed without asking.
-    reapply_at_start: bool = True
     # The theme last picked, to open on next time.
     theme: str | None = None
     # The RENDER_VERSION whose "redraw your icons" notice the user said Not now to.

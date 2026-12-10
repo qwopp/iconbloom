@@ -7,7 +7,8 @@ from collections.abc import Iterator
 import pytest
 
 from platform_win.startup import RUN_KEY, STARTUP_APPROVED_KEY, SignInRun
-from platform_win.taskbar import REG_BINARY, REG_SZ, WindowsUserRegistry
+from platform_win.taskbar import REG_SZ, WindowsUserRegistry
+from tests.fakes import SWITCHED_OFF
 
 
 def _none() -> None:
@@ -41,7 +42,7 @@ def test_windows_startup_apps_switch_is_read_and_cleared(name: str) -> None:
         registry, r'"C:\Iconbloom\Iconbloom.exe" --fix-icons', name, start=_none, stop=_none
     )
     sign_in.set(True)
-    registry.write(STARTUP_APPROVED_KEY, name, (REG_BINARY, bytes([3]) + bytes(11)))
+    registry.write(STARTUP_APPROVED_KEY, name, SWITCHED_OFF)
     assert not sign_in.is_on()
     sign_in.set(True)
     assert sign_in.is_on()

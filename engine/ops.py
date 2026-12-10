@@ -60,6 +60,8 @@ _RECOLOR_LIFT = 0.4
 _COLORLESS_SHARE = 0.03
 # The least difference in brightness between a colorless icon's darkest and lightest parts.
 _COLORLESS_CONTRAST = 0.5
+# Entries in the lightness-to-color table for colorless icons: finer than 8-bit color.
+_LIGHTNESS_STEPS = 256
 # remove_background: a plain plate behind a logo (a colored square or circle) is found
 # from a ring just inside the icon's outline, which must be mostly one color.
 _PLATE_RING = 4
@@ -190,14 +192,17 @@ def recolor(img: Image.Image, *, stops: Sequence[RGB], strength: float = 1.0) ->
     if len(stops) < 2:
         raise ValueError("recolor needs at least two color stops")
     arr = _to_array(img)
-    hue, sat, val = _rgb_to_hsv(arr[..., :3])
+    red, green, blue = arr[..., 0], arr[..., 1], arr[..., 2]
     opaque = arr[..., 3] > _ALPHA_VISIBLE / 255
-    # Chroma, unlike saturation, is near zero for near-black pixels, so dark
-    # parts count as neutral instead of turning into a muddy brown.
-    chroma = sat * val * opaque
-    if opaque.any() and (chroma[opaque] > _NEUTRAL_CHROMA).mean() < _COLORLESS_SHARE:
+    # Chroma (HSV's saturation times value), unlike saturation, is near zero for near-black
+    # pixels, so dark parts count as neutral instead of turning into a muddy brown.
+    top = np.maximum(np.maximum(red, green), blue)
+    chroma = (top - np.minimum(np.minimum(red, green), blue)) * opaque
+    if np.count_nonzero(chroma > _NEUTRAL_CHROMA) < _COLORLESS_SHARE * np.count_nonzero(opaque):
         painted = _by_lightness(arr, opaque, stops)
     else:
+        hue = _rgb_to_hsv(arr[..., :3])[0]
+        val = top
         target_h, target_s, target_v = _rgb_to_hsv(
             _gradient_map(_hue_positions(hue, chroma), stops)
         )
@@ -223,14 +228,15 @@ def _by_lightness(
     """
     ordered = sorted(stops, key=lambda stop: float(_luminance(_unit(stop))))
     lightness = _normalized(_luminance(arr), opaque)
-    top = 1 - 0.5 / (len(ordered) - 1)
-    hue, sat, val = _rgb_to_hsv(_gradient_map(lightness * top, ordered))
+    # Each pixel's color depends on its lightness alone, so work out a table of them.
+    steps = np.linspace(0.0, 1.0, _LIGHTNESS_STEPS)
+    hue, sat, val = _rgb_to_hsv(_gradient_map(steps * (1 - 0.5 / (len(ordered) - 1)), ordered))
     # _normalized gives a flat one-tone glyph all zeros: it has no light parts to keep apart.
     if lightness[opaque].any():
-        ends = _rgb_to_hsv(_gradient_map(np.array([0.0, top]), ordered))[2]
-        val = val - (1 - lightness) * max(0.0, _COLORLESS_CONTRAST - float(ends[1] - ends[0]))
+        val = val - (1 - steps) * max(0.0, _COLORLESS_CONTRAST - float(val[-1] - val[0]))
     sat = np.clip(sat * _RECOLOR_SATURATION, 0.0, 1.0)
-    return _hsv_to_rgb(hue, sat, np.clip(val, 0.0, 1.0))
+    table = _hsv_to_rgb(hue, sat, np.clip(val, 0.0, 1.0))
+    return np.stack([np.interp(lightness, steps, table[:, c]) for c in range(3)], axis=-1)
 
 
 def mono(img: Image.Image, *, color: RGB, knockout: bool = True) -> Image.Image:

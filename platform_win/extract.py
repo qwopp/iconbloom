@@ -103,7 +103,7 @@ def _from_shell(shortcut: Path) -> ExtractedIcon:
     image = shell_image(shortcut)
     inner = without_shell_frame(image)
     if inner is not None:
-        return ExtractedIcon(inner, max(inner.size) < SHARP_MIN, "shell, small icon")
+        return ExtractedIcon(inner, upscaled=inner.width < SHARP_MIN, source="shell, small icon")
     return ExtractedIcon(image, upscaled=False, source="shell")
 
 

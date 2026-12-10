@@ -159,10 +159,10 @@ def test_unpremultiply_makes_alphaless_bitmap_opaque() -> None:
     assert unpremultiply(no_alpha).getpixel((0, 0)) == (200, 25, 0, 255)
 
 
-def _small_icon_in(box: tuple[int, int, int, int], *, width: int) -> Image.Image:
+def _small_icon_in(box: tuple[int, int, int, int]) -> Image.Image:
     """A 48 px icon in the middle of 256 px, inside an outline drawn over ``box``."""
     image = Image.new("RGBA", (256, 256))
-    ImageDraw.Draw(image).rectangle(box, outline=(255, 255, 255, 77), width=width)
+    ImageDraw.Draw(image).rectangle(box, outline=(255, 255, 255, 77), width=3)
     image.paste(load_sample("multicolor").resize((48, 48)), (104, 104))
     return image
 
@@ -170,7 +170,7 @@ def _small_icon_in(box: tuple[int, int, int, int], *, width: int) -> Image.Image
 def _framed_small_icon() -> Image.Image:
     """What Explorer draws at 256 px for an icon whose largest frame is 32 px: the icon
     at 48 px in the middle, inside a faint outline around the whole square."""
-    return _small_icon_in((1, 1, 254, 254), width=3)
+    return _small_icon_in((1, 1, 254, 254))
 
 
 def test_shell_outline_around_a_small_icon_is_cut_away() -> None:
@@ -188,7 +188,7 @@ def test_shell_outline_around_a_small_icon_is_cut_away() -> None:
         pytest.param(Image.new("RGBA", (256, 256), (1, 2, 3, 255)), id="edge to edge"),
         pytest.param(load_sample("multicolor"), id="padded"),
         pytest.param(Image.new("RGBA", (256, 256)), id="empty"),
-        pytest.param(_small_icon_in((0, 0, 255, 2), width=3), id="touches one edge"),
+        pytest.param(_small_icon_in((0, 0, 255, 2)), id="touches one edge"),
     ],
 )
 def test_ordinary_icons_have_no_shell_outline(image: Image.Image) -> None:
