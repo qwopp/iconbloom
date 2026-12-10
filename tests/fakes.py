@@ -144,6 +144,11 @@ class FakeRegistry:
         return self.SYSTEM.get(name) if clsid == RECYCLE_BIN.clsid else None
 
 
+# How Settings > Apps > Startup records an entry it switched off: 3, then a timestamp.
+SWITCHED_OFF = (tb.REG_BINARY, bytes([3, 0, 0, 0]) + bytes(8))
+SWITCHED_ON = (tb.REG_BINARY, bytes([2, 0, 0, 0]) + bytes(8))
+
+
 class FakeUserRegistry:
     """HKEY_CURRENT_USER as a dict of {(key, value name): (type, data)}."""
 

@@ -14,12 +14,7 @@ from platform_win.startup import (
     VALUE_NAME,
     SignInRun,
 )
-from platform_win.taskbar import REG_BINARY
-from tests.fakes import FakeDesktop, FakeUserRegistry
-
-# How Settings > Apps > Startup records an entry it switched off: 3, then a timestamp.
-SWITCHED_OFF = (REG_BINARY, bytes([3, 0, 0, 0]) + bytes(8))
-SWITCHED_ON = (REG_BINARY, bytes([2, 0, 0, 0]) + bytes(8))
+from tests.fakes import SWITCHED_OFF, SWITCHED_ON, FakeDesktop, FakeUserRegistry
 
 
 def _none() -> None:

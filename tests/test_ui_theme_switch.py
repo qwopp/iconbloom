@@ -76,10 +76,8 @@ def test_the_window_opens_on_the_theme_picked_last(harness: Harness) -> None:
     reopened.close()
 
 
-def test_a_theme_saved_but_gone_opens_the_default(tmp_path: Path, qtbot: QtBot) -> None:
-    desktop = FakeDesktop(tmp_path)
-    Settings(theme="uninstalled_theme").save(desktop.service().paths.settings)
-    window = open_window(desktop, FakeUpdater(), qtbot)
-    assert window.theme_box.currentData() == DEFAULT_THEME
-    qtbot.waitUntil(lambda: not window.jobs.busy, timeout=5_000)
-    window.close()
+def test_a_theme_saved_but_gone_opens_the_default(harness: Harness) -> None:
+    Settings(theme="uninstalled_theme").save(harness.service.paths.settings)
+    reopened = harness.reopen()
+    assert reopened.theme_box.currentData() == DEFAULT_THEME
+    reopened.close()
