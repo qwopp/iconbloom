@@ -95,13 +95,27 @@ jobs:
           $desktop = [Environment]::GetFolderPath("Desktop")
           $deskLink = Join-Path $desktop "Iconbloom.lnk"
           $startLink = Join-Path ([Environment]::GetFolderPath("Programs")) "Iconbloom.lnk"
+          $log = "$env:LOCALAPPDATA\Iconbloom\logs\iconbloom.log"
+          function Get-Windows {
+            if (-not (Test-Path $log)) { return 0 }
+            (Select-String -Path $log -Pattern "window shown").Count
+          }
+          # A silent install reopens Iconbloom: wait until its window has really loaded (a
+          # DLL that wouldn't load once showed people an error here instead).
+          function Wait-Window([int] $before) {
+            $deadline = (Get-Date).AddSeconds(60)
+            while ((Get-Windows) -le $before) {
+              if ((Get-Date) -gt $deadline) { throw "the copy setup reopened never showed its window" }
+              Start-Sleep -Seconds 2
+            }
+          }
           function Run-Setup([string] $installer, [string[]] $arguments) {
+            $before = Get-Windows
             # Wait for setup alone: -Wait would also wait for the Iconbloom it reopens.
             $p = Start-Process $installer -ArgumentList $arguments -PassThru
             if (-not $p.WaitForExit(300000)) { throw "setup $arguments took over 5 minutes" }
             if ($p.ExitCode -ne 0) { throw "setup $arguments exited with $($p.ExitCode)" }
-            # A silent install reopens Iconbloom; close it before the next step.
-            Start-Sleep -Seconds 3
+            Wait-Window $before
             Get-Process Iconbloom -ErrorAction SilentlyContinue | Stop-Process -Force
           }
 
@@ -148,12 +162,12 @@ jobs:
           if ($keeper.HasExited) { throw "--fix-icons with the option on exited ($($keeper.ExitCode))" }
 
           # An update asks it to stop (exit code 0, not a forced close), then starts it again.
+          $windows = Get-Windows
           $p = Start-Process $setup -ArgumentList ($updateArgs -split " ") -PassThru
           if (-not $p.WaitForExit(300000)) { throw "updating over a running keeper took over 5 minutes" }
           if ($p.ExitCode -ne 0) { throw "updating over a running keeper exited with $($p.ExitCode)" }
           if (-not $keeper.HasExited) { throw "the update left the old keeper running" }
           if ($keeper.ExitCode -ne 0) { throw "the update closed the keeper by force ($($keeper.ExitCode))" }
-          $log = "$env:LOCALAPPDATA\Iconbloom\logs\iconbloom.log"
           if (-not (Select-String -Path $log -Pattern "stopped keeping icons" -Quiet)) {
             throw "the keeper didn't log that it was asked to stop"
           }
@@ -162,6 +176,7 @@ jobs:
             if ((Get-Date) -gt $deadline) { throw "the update didn't start keeping icons again" }
             Start-Sleep -Seconds 2
           }
+          Wait-Window $windows
           # Close the window setup reopened; the keeper stays for the uninstall, once it has
           # started up (one still starting is closed by force; that path is tested too).
           Get-CimInstance Win32_Process -Filter "Name = 'Iconbloom.exe'" |

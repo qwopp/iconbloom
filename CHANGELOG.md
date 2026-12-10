@@ -6,6 +6,11 @@ All notable changes to Iconbloom are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Iconbloom could fail to open right after an update with "Importing the numpy C-extensions
+  failed", while antivirus was still scanning the new files. It now waits and tries again.
+
 ## [0.14.1] - 2026-12-09
 
 ### Changed

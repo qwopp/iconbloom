@@ -52,6 +52,8 @@ ignore = [
 "tests/win/*" = ["PLC0415"]
 # Qt is loaded only for the window, so the sign-in copy that stays open is small.
 "app/main.py" = ["PLC0415"]
+# The app is imported inside a try, so a DLL that won't load yet can be retried.
+"app/launch.py" = ["PLC0415"]
 # Fakes and monkeypatched stand-ins must match real signatures they ignore.
 "tests/*" = ["ARG"]
 # ItemIO implementations keep the protocol's parameters even when one kind ignores them.
