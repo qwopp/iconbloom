@@ -126,6 +126,8 @@ load and are tested on any OS.
 - `choices.py`, `settings.py`: which style each app got (powers **Reapply my icons**), with
   its accessory and color, and which own image it uses, and the user's preferences.
 - `updates.py`: the update check and the checksum-verified download.
+- `launch.py`: the packaged app's entry point. It runs `main.py`, or a fresh copy when a DLL
+  won't load yet (antivirus still scanning files an update just wrote).
 - `cli.py`, `main.py`: entry points. They exit 3 when items were skipped; the uninstaller
   keeps the backups unless `--revert-all` exits 0.
 - `logs.py`: the log file, and logging of uncaught errors.

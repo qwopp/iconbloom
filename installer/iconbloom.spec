@@ -45,7 +45,8 @@ OTHER_EXCLUDES = [
 ]
 
 a = Analysis(
-    [str(ROOT / "app" / "main.py")],
+    # launch.py runs app.main, and a fresh copy if a DLL is still being scanned.
+    [str(ROOT / "app" / "launch.py")],
     pathex=[str(ROOT)],
     datas=datas,
     # IShellLink.GetPath returns file times, which pywin32 converts by importing
