@@ -13,6 +13,7 @@ All notable changes to Iconbloom are documented here. The format follows
 - The window is no longer pink in every theme. It's neutral, off-white or charcoal in dark
   mode, so previews show against a plain background, and takes the selected theme's color
   on its buttons, selections and tabs, a clear shade of it that stays easy to read.
+- The README's pictures show the window taking each theme's color.
 
 ## [0.14.0] - 2026-12-09
 
