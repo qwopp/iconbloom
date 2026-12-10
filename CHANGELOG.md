@@ -19,6 +19,7 @@ All notable changes to Iconbloom are documented here. The format follows
 - The notice after styling a taskbar icon now says **Refresh Windows icons…**, the same as
   the More menu item it runs, instead of a second name for it.
 - Previews of black and white icons in recolor styles draw about three times faster.
+- The README's pictures show the new **Fix reset icons automatically** checkbox.
 
 ### Removed
 
